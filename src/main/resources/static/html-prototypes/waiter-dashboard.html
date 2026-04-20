@@ -114,19 +114,22 @@
         const savedTime = sessionStorage.getItem('simTime_waiter');
         if(savedTime) CURRENT_TIME = new Date(parseInt(savedTime));
 
-        const AREAS = ['Regular Area', 'Balcony Area', 'BBQ Area', 'Garden Area'];
+        let AREAS = [];
         
         let tables = [];
         let reservations = [];
 
         async function loadBackendData() {
             try {
-                const [tRes, rRes] = await Promise.all([
-                    fetch('http://localhost:8080/api/tables'),
-                    fetch('http://localhost:8080/api/reservations')
+                const [tRes, rRes, aRes] = await Promise.all([
+                    fetch('/api/tables'),
+                    fetch('/api/reservations'),
+                    fetch('/api/areas')
                 ]);
                 const tData = await tRes.json();
                 const rData = await rRes.json();
+                const aData = await aRes.json();
+                AREAS = aData.map(a => a.name);
 
                 tables = tData.map(t => ({
                     id: t.id,
@@ -138,16 +141,19 @@
 
                 reservations = rData.map(r => {
                     const [h, m] = r.reservationTime.split(':');
-                    const endH = (parseInt(h) + 2).toString().padStart(2, '0');
+                    const dur = r.duration || 2;
+                    const endH = (parseInt(h) + dur).toString().padStart(2, '0');
                     return {
                         id: r.id,
                         customerName: r.customer ? r.customer.username : 'Walk-In Customer',
-                        tableNumber: r.table.tableNumber,
-                        area: r.table.area ? r.table.area.name : "Unknown",
+                        tableNumber: r.table ? r.table.tableNumber : 'VIP',
+                        area: r.table && r.table.area ? r.table.area.name : (r.targetArea ? r.targetArea.name : "Unknown"),
                         partySize: r.partySize,
                         startTime: r.reservationTime.substring(0, 5),
                         endTime: `${endH}:${m}`,
-                        status: r.status.toLowerCase()
+                        status: r.status.toLowerCase(),
+                        reservationDate: r.reservationDate,
+                        duration: dur
                     };
                 });
 
@@ -158,10 +164,20 @@
             }
         }
 
-        // STATE
-        let activeView = 'prebooked';
+        // URL ROUTING & STATE
+        const routeMap = { 'pre-booked': 'prebooked', 'open-tables': 'open', 'should-leave': 'shouldleave', 'all-tables': 'tables' };
+        const reverseRouteMap = { 'prebooked': 'pre-booked', 'open': 'open-tables', 'shouldleave': 'should-leave', 'tables': 'all-tables' };
+        const pathParts = window.location.pathname.split('/');
+        let activeView = (pathParts.length > 2 && routeMap[pathParts[2]]) ? routeMap[pathParts[2]] : 'prebooked';
         let filterGuestCount = 'all';
         let filterArea = 'all';
+
+        window.addEventListener('popstate', () => {
+            const pp = window.location.pathname.split('/');
+            activeView = (pp.length > 2 && routeMap[pp[2]]) ? routeMap[pp[2]] : 'prebooked';
+            renderNav();
+            renderMain();
+        });
 
         // ========================================================
         // 2. TIME UTILS & SIMULATOR
@@ -176,6 +192,9 @@
         window.updateSystemDateTime = () => {
             const dateStr = document.getElementById('currentDateInput').value || formatDateForInput(new Date('2026-04-06'));
             const timeStr = document.getElementById('currentTimeInput').value || '11:30';
+            
+            const [year, month, day] = dateStr.split('-');
+            const [hours, mins] = timeStr.split(':');
             
             let y = parseInt(year);
             if(y > 2035) y = 2035;
@@ -251,6 +270,7 @@
 
         function switchView(id) {
             activeView = id;
+            history.pushState(null, '', `/waiter-dashboard/${reverseRouteMap[id]}`);
             renderNav();
             renderMain();
         }
@@ -276,7 +296,7 @@
                     body: JSON.stringify({ status: newStatus.toUpperCase() })
                 });
                 if (response.ok) {
-                    reservations = reservations.map(r => r.id === resId ? { ...r, status: newStatus } : r);
+                    reservations = reservations.map(r => r.id == resId ? { ...r, status: newStatus } : r);
                     renderNav();
                     renderMain();
                 } else {
@@ -292,48 +312,111 @@
 
         // VIEW 1: PRE-BOOKED
         function renderPreBooked() {
-            const activeBooked = reservations.filter(r => r.status === 'booked' && CURRENT_TIME >= new Date(parseTimeString(r.startTime).getTime() - 30 * 60000) && CURRENT_TIME <= parseTimeString(r.endTime));
-            const upcomingBooked = reservations.filter(r => r.status === 'booked' && CURRENT_TIME < new Date(parseTimeString(r.startTime).getTime() - 30 * 60000) && parseTimeString(r.startTime) <= new Date(CURRENT_TIME.getTime() + 2 * 3600000));
+            const targetDate = formatDateForInput(CURRENT_TIME);
+            const curH = CURRENT_TIME.getHours();
+            const curM = CURRENT_TIME.getMinutes();
+            let startH = curH - 2;
+            if(startH < 0) startH = 0;
+            const numHours = 4; // 8 columns of 30 mins
+            
+            let headerHtml = `<div class="grid grid-cols-[120px_repeat(8,1fr)] sticky top-0 z-30 shadow-sm bg-white">
+                                <div class="p-2 font-bold text-gray-700 flex items-center text-[10px] uppercase bg-white border-r border-b border-gray-200">Table</div>`;
+            for(let h = startH; h < startH + numHours; h++) {
+                const hourStr = h > 12 ? `${h-12} PM` : (h===12 ? `12 PM` : `${h} AM`);
+                headerHtml += `<div class="col-span-2 p-1.5 border-r border-b border-gray-200 text-center font-bold text-[10px] text-gray-500 bg-gray-50 flex items-center justify-center">${hourStr}</div>`;
+            }
+            headerHtml += `</div>`;
 
-            const makeCard = (r) => `
-                <div class="bg-white border text-left p-4 rounded-xl shadow-sm hover:shadow-md transition-shadow">
-                    <div class="flex justify-between items-start mb-2">
-                        <h4 class="font-bold text-gray-900 text-lg">${r.customerName}</h4>
-                        <span class="bg-blue-100 text-blue-800 text-[10px] px-2 py-0.5 rounded font-bold uppercase whitespace-nowrap">Table ${r.tableNumber}</span>
-                    </div>
-                    <div class="space-y-1 text-sm text-gray-600 mb-4 h-10">
-                        <div class="flex items-center gap-1.5 font-medium"><i data-lucide="users" class="w-3.5 h-3.5"></i> ${r.partySize} Guests (${r.area})</div>
-                        <div class="flex items-center gap-1.5 font-bold"><i data-lucide="clock" class="w-3.5 h-3.5 text-orange-500"></i> ${formatTime(r.startTime)}</div>
-                    </div>
-                    <button onclick="updateGlobalStatus('${r.id}', 'arrived')" class="w-full bg-gray-900 hover:bg-gray-800 text-white font-medium py-2 rounded-lg text-sm transition-colors">Mark Arrived</button>
-                </div>`;
+            let rowsHtml = '';
+            
+            AREAS.forEach(area => {
+                const areaTables = tables.filter(t => t.area === area);
+                if(!areaTables.length) return;
+
+                rowsHtml += `<div class="bg-gray-100 p-1.5 pl-3 font-bold text-gray-800 text-[10px] border-b border-gray-200 uppercase tracking-wider">${area}</div>`;
+                
+                areaTables.forEach(table => {
+                    const tableRes = reservations.filter(r => 
+                        r.reservationDate === targetDate && 
+                        r.tableNumber === table.number && 
+                        r.area === area &&
+                        ['booked', 'confirmed', 'arrived', 'dining'].includes(r.status)
+                    );
+
+                    let rowContent = `<div class="grid grid-cols-[120px_repeat(8,1fr)] border-b border-gray-100 relative group min-h-[44px]">
+                                        <div class="p-2 pl-3 font-bold text-gray-700 text-sm flex items-center bg-white group-hover:bg-gray-50 border-r border-gray-200 z-20">T${table.number} <span class="text-[9px] ml-1 text-gray-400">(${table.capacity})</span></div>`;
+                    
+                    for(let i=0; i<8; i++) {
+                        rowContent += `<div class="border-r border-gray-100 ${i%2===0 ? 'border-dashed border-gray-200' : ''}"></div>`;
+                    }
+
+                    tableRes.forEach(r => {
+                        const [hours, mins] = r.startTime.split(':').map(Number);
+                        
+                        let offsetHours = hours - startH;
+                        let offsetMins = mins / 60;
+                        let startCol = (offsetHours * 2) + (offsetMins * 2);
+                        
+                        const duration = r.duration || 2;
+                        const spanCols = duration * 2;
+                        
+                        if(startCol + spanCols <= 0) return;
+                        if(startCol >= 8) return;
+
+                        let renderStartCol = startCol;
+                        let renderSpan = spanCols;
+                        
+                        if(renderStartCol < 0) {
+                            renderSpan += renderStartCol;
+                            renderStartCol = 0;
+                        }
+                        if(renderStartCol + renderSpan > 8) {
+                            renderSpan = 8 - renderStartCol;
+                        }
+
+                        let colorClass = (r.status === 'booked' || r.status === 'confirmed') ? 'bg-blue-100 border-blue-300 text-blue-800' : 
+                                         (r.status === 'arrived' ? 'bg-yellow-100 border-yellow-300 text-yellow-800' : 'bg-orange-100 border-orange-300 text-orange-800');
+                        
+                        rowContent += `<div onclick="openWaiterActionModal('${r.id}')" class="absolute inset-y-1 rounded border p-1 overflow-hidden shadow-sm flex flex-col justify-center cursor-pointer hover:shadow hover:-translate-y-[1px] transition-all ${colorClass} z-10" 
+                                            style="left: calc(120px + ((100% - 120px) * ${renderStartCol/8})); width: calc(((100% - 120px) * ${renderSpan/8}) - 4px);"
+                                            title="${r.customerName} - ${r.partySize} Guests (${formatTime(r.startTime)})">
+                                            <div class="text-[10px] font-bold leading-tight truncate">${r.customerName}</div>
+                                            <div class="text-[9px] font-medium leading-tight truncate opacity-80">${r.partySize} Guests</div>
+                                       </div>`;
+                    });
+                    
+                    const curOffsetHours = curH - startH;
+                    const curOffsetMins = curM / 60;
+                    const curCol = (curOffsetHours * 2) + (curOffsetMins * 2);
+                    if(curCol >= 0 && curCol <= 8) {
+                        rowContent += `<div class="absolute inset-y-0 w-0.5 bg-red-500 z-15" style="left: calc(120px + ((100% - 120px) * ${curCol/8})); box-shadow: 0 0 4px rgba(239,68,68,0.5);"></div>`;
+                    }
+
+                    rowContent += `</div>`;
+                    rowsHtml += rowContent;
+                });
+            });
 
             return `
-                <div class="space-y-8">
+                <div class="space-y-6">
                     <div>
-                        <h1 class="text-4xl font-bold text-gray-900 mb-2">Pre-Booked Reservations</h1>
-                        <p class="text-gray-600">Customers with confirmed reservations who haven't arrived yet</p>
+                        <h1 class="text-3xl font-bold text-gray-900 mb-1">Live Timeline</h1>
+                        <p class="text-gray-600 text-sm">Showing +/- 2 hours around current time</p>
                     </div>
-                    <div class="bg-white rounded-xl border border-gray-200">
-                        <div class="border-b px-6 py-4"><h3 class="font-bold text-xl mb-1">Expected Now</h3><p class="text-sm text-gray-500">Showing reservations within ±30 min</p></div>
-                        <div class="p-6">
-                            ${activeBooked.length ? `
-                            <div class="bg-blue-50 border border-blue-200 text-blue-900 p-4 rounded-lg flex gap-3 text-sm mb-4"><i data-lucide="info" class="w-5 h-5 text-blue-600"></i> These customers should be arriving soon.</div>
-                            <div class="grid gap-4 md:grid-cols-3">${activeBooked.map(makeCard).join('')}</div>` : 
-                            '<p class="text-gray-500 text-center py-8">No customers expected at this time</p>'}
+                    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm relative">
+                        <div class="overflow-x-auto min-w-[600px]">
+                            ${headerHtml}
+                            ${rowsHtml}
                         </div>
                     </div>
-                    <div class="bg-white rounded-xl border border-gray-200">
-                        <div class="border-b px-6 py-4"><h3 class="font-bold text-xl mb-1">Upcoming (Next 2 Hours)</h3></div>
-                        <div class="p-6">
-                            ${upcomingBooked.length ? 
-                            `<div class="grid gap-4 md:grid-cols-3">${upcomingBooked.map(makeCard).join('')}</div>` : 
-                            '<p class="text-gray-500 text-center py-8">No upcoming reservations in the next 2 hours</p>'}
-                        </div>
+                    <div class="flex items-center gap-4 text-xs font-bold text-gray-500 mt-4 px-2">
+                        <div class="flex items-center gap-1.5"><div class="w-3 h-3 rounded bg-blue-100 border border-blue-300"></div> Booked</div>
+                        <div class="flex items-center gap-1.5"><div class="w-3 h-3 rounded bg-yellow-100 border border-yellow-300"></div> Arrived</div>
+                        <div class="flex items-center gap-1.5"><div class="w-3 h-3 rounded bg-orange-100 border border-orange-300"></div> Dining</div>
+                        <div class="flex items-center gap-1.5"><div class="w-0.5 h-3 bg-red-500"></div> Current Time</div>
                     </div>
                 </div>`;
         }
-
         // VIEW 2: OPEN TABLES
         function renderOpenTables() {
             window.setFilterGuest = (v) => { filterGuestCount = v; renderMain(); };
@@ -398,7 +481,7 @@
         }
 
         window.markInformed = (resId, colorLvl) => {
-            reservations = reservations.map(r => r.id === resId ? { ...r, informedLevel: colorLvl } : r);
+            reservations = reservations.map(r => r.id == resId ? { ...r, informedLevel: colorLvl } : r);
             renderMain();
         };
 
@@ -470,7 +553,10 @@
                     <div>
                         <h1 class="text-4xl font-bold text-gray-900 mb-2">All Tables Overview</h1>
                         <p class="text-gray-600">View all tables organized by areas with current status</p>
-                    </div>`;
+                    </div>
+                    
+                    <!-- Status Legend moved under the header -->
+                    <div class="bg-white rounded-xl border mb-6"><div class="border-b px-6 py-3 font-bold text-sm">Status Legend</div><div class="p-6 grid grid-cols-2 md:grid-cols-5 gap-4">${['green|Available','blue|Reserved','yellow|Arrived','orange|Dining','purple|Leaving'].map(s => { const [c,l] = s.split('|'); return `<div class="flex items-center gap-3"><div class="w-8 h-8 bg-${c}-100 border-2 border-${c}-300 rounded-lg shadow-sm"></div><span class="text-sm font-bold text-gray-700">${l}</span></div>`}).join('')}</div></div>`;
             
             AREAS.forEach(area => {
                 const areaTables = tables.filter(t => t.area === area);
@@ -506,8 +592,7 @@
                 html += `<div class="bg-white rounded-xl border overflow-hidden"><div class="border-b px-6 py-4 flex justify-between bg-gray-50/50"><h3 class="font-bold flex items-center gap-2"><span class="text-xl">${getAreaIcon(area)}</span> ${area} Area</h3><span class="bg-white border text-xs px-2 py-1 rounded-full font-bold shadow-sm">${areaTables.length} Tables</span></div><div class="p-6 grid grid-cols-4 lg:grid-cols-10 gap-3">${areaTables.map(makeCard).join('')}</div></div>`;
             });
 
-            // Status Legend
-            html += `<div class="bg-white rounded-xl border mt-8"><div class="border-b px-6 py-3 font-bold text-sm">Status Legend</div><div class="p-6 grid grid-cols-2 md:grid-cols-5 gap-4">${['green|Available','blue|Reserved','yellow|Arrived','orange|Dining','purple|Leaving'].map(s => { const [c,l] = s.split('|'); return `<div class="flex items-center gap-3"><div class="w-8 h-8 bg-${c}-100 border-2 border-${c}-300 rounded-lg shadow-sm"></div><span class="text-sm font-bold text-gray-700">${l}</span></div>`}).join('')}</div></div></div>`;
+            html += `</div>`;
             return html;
         }
 
@@ -515,7 +600,7 @@
         // 5. WALK-IN ASSIGNMENT MODAL LOGIC
         // ========================================================
         window.openAssignModal = (tableId) => {
-            const table = tables.find(t => t.id === tableId);
+            const table = tables.find(t => t.id == tableId);
             if(!table) return;
             
             document.getElementById('modalTableId').value = table.id;
@@ -535,7 +620,7 @@
         window.submitWalkIn = async (e) => {
             e.preventDefault();
             const tId = document.getElementById('modalTableId').value;
-            const tableObj = tables.find(t => t.id === tId);
+            const tableObj = tables.find(t => t.id == tId);
             
             const g = document.getElementById('wiGuests').value;
             const d = parseInt(document.getElementById('wiDuration').value);
@@ -545,7 +630,7 @@
             const sTime = `${CURRENT_TIME.getHours().toString().padStart(2,'0')}:${CURRENT_TIME.getMinutes().toString().padStart(2,'0')}`;
             
             try {
-                const response = await fetch('http://localhost:8080/api/reservations', {
+                const response = await fetch('/api/reservations', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -578,9 +663,94 @@
         document.getElementById('currentDateInput').value = formatDateForInput(CURRENT_TIME);
         document.getElementById('currentTimeInput').value = formatTimeForInput(CURRENT_TIME);
         
+        
+        window.openWaiterActionModal = (id) => {
+            const res = reservations.find(r => r.id == id);
+            if(!res) return;
+            
+            document.getElementById('wa-modal-name').innerText = res.customerName;
+            document.getElementById('wa-modal-time').innerText = formatTime(res.startTime);
+            document.getElementById('wa-modal-guests').innerText = res.partySize + ' Guests';
+            document.getElementById('wa-modal-location').innerText = `Table T-${res.tableNumber}`;
+            document.getElementById('wa-modal-status').innerText = res.status;
+            
+            let btnsHtml = '';
+            if(res.status === 'booked' || res.status === 'confirmed') {
+                btnsHtml += `<button onclick="updateGlobalStatus('${res.id}', 'arrived'); toggleModal('waiter-action-modal')" class="w-full bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-2.5 rounded-lg mb-2 shadow-sm transition-colors">Mark Arrived</button>`;
+                btnsHtml += `<button onclick="updateGlobalStatus('${res.id}', 'dining'); toggleModal('waiter-action-modal')" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-2.5 rounded-lg shadow-sm transition-colors">Seat Customer (Dining)</button>`;
+            } else if (res.status === 'arrived') {
+                btnsHtml += `<button onclick="updateGlobalStatus('${res.id}', 'dining'); toggleModal('waiter-action-modal')" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-2.5 rounded-lg shadow-sm transition-colors">Seat Customer (Dining)</button>`;
+            } else if (res.status === 'dining') {
+                btnsHtml += `<button onclick="updateGlobalStatus('${res.id}', 'leaving'); toggleModal('waiter-action-modal')" class="w-full bg-purple-500 hover:bg-purple-600 text-white font-bold py-2.5 rounded-lg mb-2 shadow-sm transition-colors">Mark as Leaving</button>`;
+                btnsHtml += `<button onclick="updateGlobalStatus('${res.id}', 'completed'); toggleModal('waiter-action-modal')" class="w-full bg-gray-900 hover:bg-black text-white font-bold py-2.5 rounded-lg shadow-sm transition-colors">Check Out (Completed)</button>`;
+            }
+            
+            document.getElementById('wa-modal-actions').innerHTML = btnsHtml;
+            
+            document.getElementById('waiter-action-modal').classList.remove('hidden');
+            document.getElementById('waiter-action-modal').classList.add('flex');
+        }
+
+        window.toggleModal = (id) => {
+            const el = document.getElementById(id);
+            if(el.classList.contains('hidden')) {
+                el.classList.remove('hidden');
+                el.classList.add('flex');
+            } else {
+                el.classList.add('hidden');
+                el.classList.remove('flex');
+            }
+        }
+
         // Initial Backend Bootup
         loadBackendData();
     </script>
+
+    
+    <!-- Waiter Action Modal Overlay -->
+    <div id="waiter-action-modal" class="fixed inset-0 bg-black/60 hidden z-50 items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-sm overflow-hidden animate-fade-in-up relative">
+            <div class="p-5 flex justify-between items-start bg-white border-b border-gray-100">
+                <div>
+                    <h2 class="text-xl font-bold text-gray-900">Manage Reservation</h2>
+                    <p class="text-xs font-bold text-gray-500 uppercase tracking-wider mt-1" id="wa-modal-status"></p>
+                </div>
+                <button onclick="toggleModal('waiter-action-modal')" class="text-gray-400 hover:text-gray-900 bg-gray-50 hover:bg-gray-100 p-1.5 rounded-lg transition"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            
+            <div class="p-5 space-y-3">
+                <div class="bg-gray-50 p-3 rounded-lg border border-gray-100 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center"><i data-lucide="user" class="w-5 h-5"></i></div>
+                    <div>
+                        <p class="text-[10px] text-gray-500 font-bold uppercase tracking-wider mb-0.5">Customer</p>
+                        <p class="font-bold text-gray-900 text-sm" id="wa-modal-name"></p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                        <p class="text-[10px] text-gray-500 font-bold uppercase tracking-wider mb-1">Time</p>
+                        <p class="font-bold text-gray-900 text-sm flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5 text-orange-500"></i> <span id="wa-modal-time"></span></p>
+                    </div>
+                    <div class="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                        <p class="text-[10px] text-gray-500 font-bold uppercase tracking-wider mb-1">Guests</p>
+                        <p class="font-bold text-gray-900 text-sm flex items-center gap-1.5"><i data-lucide="users" class="w-3.5 h-3.5 text-blue-500"></i> <span id="wa-modal-guests"></span></p>
+                    </div>
+                </div>
+
+                <div class="bg-blue-50/60 border border-blue-100 rounded-lg p-3 flex justify-between items-center">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="map-pin" class="text-blue-500 w-4 h-4"></i>
+                        <span class="font-bold text-blue-900 text-sm" id="wa-modal-location"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-5 pt-2 border-t border-gray-100" id="wa-modal-actions">
+                <!-- Action Buttons Injected Here -->
+            </div>
+        </div>
+    </div>
 
     <!-- Assign Modal Overlay -->
     <div id="assignModalOverlay" class="fixed inset-0 bg-black/60 hidden z-50 flex items-center justify-center p-4 backdrop-blur-sm">

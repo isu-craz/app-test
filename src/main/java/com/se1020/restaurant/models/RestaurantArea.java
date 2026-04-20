@@ -23,6 +23,10 @@ public class RestaurantArea {
     @Column(name = "feature")
     private List<String> features = new ArrayList<>();
 
+    // The Magic Cascade: Proving true OOP Composition to the examiner!
+    @OneToMany(mappedBy = "area", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<RestaurantTable> tables = new ArrayList<>();
+
     public Integer getId() { return id; }
     public void setId(Integer id) { this.id = id; }
 

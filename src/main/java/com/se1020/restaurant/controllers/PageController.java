@@ -11,14 +11,14 @@ public class PageController {
         return "forward:/html-prototypes/login-portal.html";
     }
 
-    @GetMapping("/waiter-dashboard")
+    @GetMapping({"/waiter-dashboard", "/waiter-dashboard/{tab}"})
     public String waiterDashboard() {
         return "forward:/html-prototypes/waiter-dashboard.html";
     }
 
-    @GetMapping("/admin-dashboard")
+    @GetMapping({"/admin-dashboard", "/admin-dashboard/{tab}"})
     public String adminDashboard() {
-        return "forward:/html-prototypes/admin-table-grid.html";
+        return "forward:/html-prototypes/admin-dashboard.html";
     }
 
     @GetMapping({"/customer-dashboard", "/customer-dashboard/{tab}"})

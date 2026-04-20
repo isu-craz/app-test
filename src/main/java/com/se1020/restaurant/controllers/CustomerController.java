@@ -28,6 +28,11 @@ public class CustomerController {
     @Autowired
     private AreaReservationRepository areaReservationRepository;
 
+    @GetMapping
+    public ResponseEntity<List<Customer>> getAllCustomers() {
+        return ResponseEntity.ok(customerRepository.findAll());
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<?> getCustomer(@PathVariable Integer id) {
         Optional<Customer> customer = customerRepository.findById(id);

@@ -42,38 +42,38 @@ public class DataSeeder implements CommandLineRunner {
             System.out.println("🌱 Database is empty! Seeding tables, customers, and staff...");
 
             // 1. Create a mock customer for testing APIs
-            Customer mockCustomer = new Customer();
-            mockCustomer.setUsername("mock_user_1");
-            mockCustomer.setEmail("john.doe@test.com");
-            mockCustomer.setPassword("password123");
-            mockCustomer.setPhoneNumber("+1234567890");
-            mockCustomer.setLoyaltyPoints(100);
-            customerRepository.save(mockCustomer);
+//            Customer mockCustomer = new Customer();
+//            mockCustomer.setUsername("mock_user_1");
+//            mockCustomer.setEmail("john.doe@test.com");
+//            mockCustomer.setPassword("password123");
+//            mockCustomer.setPhoneNumber("+1234567890");
+//            mockCustomer.setLoyaltyPoints(100);
+//            customerRepository.save(mockCustomer);
 
-            System.out.println("👤 Mock Customer Created with ID: " + mockCustomer.getId());
+//            System.out.println("👤 Mock Customer Created with ID: " + mockCustomer.getId());
 
             // 1.5 Create a permanent Walk-In Customer for the Waiter Dashboard
-            Customer walkInCustomer = new Customer();
-            walkInCustomer.setUsername("Walk-In Customer");
-            walkInCustomer.setEmail("walkin@restaurant.local");
-            walkInCustomer.setPassword("secure_password_walkin");
-            walkInCustomer.setPhoneNumber("-");
-            walkInCustomer.setLoyaltyPoints(0);
-            customerRepository.save(walkInCustomer);
-
-            System.out.println("👤 Walk-In Fallback Customer Created with ID: " + walkInCustomer.getId());
+//            Customer walkInCustomer = new Customer();
+//            walkInCustomer.setUsername("Walk-In Customer");
+//            walkInCustomer.setEmail("walkin@restaurant.local");
+//            walkInCustomer.setPassword("secure_password_walkin");
+//            walkInCustomer.setPhoneNumber("-");
+//            walkInCustomer.setLoyaltyPoints(0);
+//            customerRepository.save(walkInCustomer);
+//
+//            System.out.println("👤 Walk-In Fallback Customer Created with ID: " + walkInCustomer.getId());
 
             // 1.8 Create Mock Staff (Admin and Waiter)
             Admin admin = new Admin();
-            admin.setUsername("Boss Admin");
-            admin.setEmail("admin@restaurant.local");
+            admin.setUsername("Super Admin");
+            admin.setEmail("admin@rest.local");
             admin.setPassword("admin123");
             admin.setAdminSecurityClearanceLevel("LEVEL_5_MGT");
             adminRepository.save(admin);
 
             Waiter waiter = new Waiter();
             waiter.setUsername("Sarah Waitress");
-            waiter.setEmail("waiter@restaurant.local");
+            waiter.setEmail("waiter@rest.local");
             waiter.setPassword("waiter123");
             waiter.setEmployeeId("EMP-421");
             waiterRepository.save(waiter);
@@ -85,6 +85,7 @@ public class DataSeeder implements CommandLineRunner {
             seedArea("Balcony Area", "B", 10, new String[]{"Window-side", "Good lighting"});
             seedArea("BBQ Area", "Q", 10, new String[]{"Outdoor", "Fan only", "Smoking allowed"});
             seedArea("Garden Area", "G", 10, new String[]{"Outdoor", "Quiet zone", "Good lighting"});
+            seedArea("Roof Top Area", "RT", 10, new String[]{"Outdoor", "Good lighting"});
 
             System.out.println("🍽 Successfully seeded " + areaRepository.count() + " areas and " + tableRepository.count() + " tables!");
         } else {

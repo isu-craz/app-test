@@ -153,4 +153,13 @@ public class ReservationService {
             return tableReservationRepository.save(res);
         }
     }
+
+    @Transactional
+    public void deleteReservation(Integer id, String type) {
+        if ("AREA".equalsIgnoreCase(type)) {
+            areaReservationRepository.deleteById(id);
+        } else {
+            tableReservationRepository.deleteById(id);
+        }
+    }
 }
