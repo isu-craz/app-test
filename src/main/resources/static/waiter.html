@@ -8,8 +8,85 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>body { font-family: 'Inter', sans-serif; }</style>
+
+    <script>
+
+        // ==========================================
+        // OVERRIDE DEFAULT BROWSER ALERTS WITH TOASTS
+        // ==========================================
+        window.alert = function(message) {
+            const container = document.getElementById('toast-container');
+            if (!container) {
+                console.log("Alert:", message);
+                return;
+            }
+            
+            const toast = document.createElement('div');
+            
+            // Auto-detect if it's an error/warning based on common keywords in the message
+            const msgLower = message.toLowerCase();
+            const isError = msgLower.includes('fail') || msgLower.includes('invalid') || msgLower.includes('error') || 
+                            msgLower.includes('overlap') || msgLower.includes('minimum') || msgLower.includes('maximum') || 
+                            msgLower.includes('must') || msgLower.includes('not found') || msgLower.includes('expired');
+            
+            // Base styling
+            toast.className = `transform transition-all duration-300 translate-x-full opacity-0 flex items-center gap-3 px-5 py-4 rounded-xl shadow-2xl border text-sm font-semibold max-w-md pointer-events-auto cursor-pointer `;
+            
+            if (isError) {
+                toast.className += 'bg-white/70 backdrop-blur-md border-red-100 text-red-900';
+            } else {
+                toast.className += 'bg-gray-900/70 backdrop-blur-md border-gray-800 text-white';
+            }
+            
+            const iconHTML = isError 
+                ? `<svg class="w-5 h-5 text-red-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`
+                : `<svg class="w-5 h-5 text-green-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+                
+            toast.innerHTML = `${iconHTML} <span>${message}</span>`;
+            
+            // Click to dismiss early
+            toast.onclick = () => {
+                toast.classList.add('opacity-0', 'translate-x-full');
+                setTimeout(() => toast.remove(), 300);
+            };
+            
+            container.appendChild(toast);
+            
+            // Trigger slide-in animation
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-x-full', 'opacity-0');
+            });
+            
+            // Auto remove after 4 seconds
+            setTimeout(() => {
+                if(toast.parentElement) {
+                    toast.classList.add('opacity-0', 'translate-x-full');
+                    setTimeout(() => toast.remove(), 300);
+                }
+            }, 4000);
+        };
+
+        function checkAuth() {
+            if (!localStorage.getItem('restaurantSessionUserId') || localStorage.getItem('restaurantSessionRole') !== 'WAITER') {
+                window.location.replace('/login.html');
+            }
+        }
+        checkAuth();
+        window.addEventListener('pageshow', function(e) {
+            if (e.persisted || (window.performance && window.performance.getEntriesByType && window.performance.getEntriesByType('navigation').length > 0 && window.performance.getEntriesByType('navigation')[0].type === 'back_forward')) {
+                checkAuth();
+            }
+        });
+        window.addEventListener('visibilitychange', function() {
+            if (document.visibilityState === 'visible') checkAuth();
+        });
+    </script>
 </head>
 <body class="h-screen w-full bg-gray-50 flex text-slate-900 overflow-hidden">
+
+    <!-- Global Toast Container -->
+    <div id="toast-container" class="fixed top-6 right-6 z-[9999] flex flex-col gap-3 pointer-events-none"></div>
+
 
     <!-- Sidebar Navigation Shell (Matches React exactly) -->
     <aside class="w-64 bg-slate-50/50 border-r border-gray-200 p-4 flex flex-col shadow-sm z-10 hidden md:flex h-screen">
@@ -39,7 +116,7 @@
                 </div>
             </button>
             <!-- Auth / Log Out -->
-            <button onclick="localStorage.clear(); window.location.replace('/login');" class="flex items-center gap-2 mt-auto p-2 hover:bg-red-50 text-red-600 rounded-lg group transition-colors text-left w-full">
+            <button onclick="localStorage.clear(); window.location.replace('/login.html');" class="flex items-center gap-2 mt-auto p-2 hover:bg-red-50 text-red-600 rounded-lg group transition-colors text-left w-full">
                 <i data-lucide="log-out" class="w-4 h-4 group-hover:-translate-x-0.5 transition-transform"></i>
                 <span class="text-sm font-medium">Log out</span>
             </button>
@@ -73,6 +150,62 @@
     </main>
 
     <script>
+
+        // ==========================================
+        // OVERRIDE DEFAULT BROWSER ALERTS WITH TOASTS
+        // ==========================================
+        window.alert = function(message) {
+            const container = document.getElementById('toast-container');
+            if (!container) {
+                console.log("Alert:", message);
+                return;
+            }
+            
+            const toast = document.createElement('div');
+            
+            // Auto-detect if it's an error/warning based on common keywords in the message
+            const msgLower = message.toLowerCase();
+            const isError = msgLower.includes('fail') || msgLower.includes('invalid') || msgLower.includes('error') || 
+                            msgLower.includes('overlap') || msgLower.includes('minimum') || msgLower.includes('maximum') || 
+                            msgLower.includes('must') || msgLower.includes('not found') || msgLower.includes('expired');
+            
+            // Base styling
+            toast.className = `transform transition-all duration-300 translate-x-full opacity-0 flex items-center gap-3 px-5 py-4 rounded-xl shadow-2xl border text-sm font-semibold max-w-md pointer-events-auto cursor-pointer `;
+            
+            if (isError) {
+                toast.className += 'bg-white/70 backdrop-blur-md border-red-100 text-red-900';
+            } else {
+                toast.className += 'bg-gray-900/70 backdrop-blur-md border-gray-800 text-white';
+            }
+            
+            const iconHTML = isError 
+                ? `<svg class="w-5 h-5 text-red-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`
+                : `<svg class="w-5 h-5 text-green-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+                
+            toast.innerHTML = `${iconHTML} <span>${message}</span>`;
+            
+            // Click to dismiss early
+            toast.onclick = () => {
+                toast.classList.add('opacity-0', 'translate-x-full');
+                setTimeout(() => toast.remove(), 300);
+            };
+            
+            container.appendChild(toast);
+            
+            // Trigger slide-in animation
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-x-full', 'opacity-0');
+            });
+            
+            // Auto remove after 4 seconds
+            setTimeout(() => {
+                if(toast.parentElement) {
+                    toast.classList.add('opacity-0', 'translate-x-full');
+                    setTimeout(() => toast.remove(), 300);
+                }
+            }, 4000);
+        };
+
         // ==========================================
         // 🔒 ADMIN/WAITER AUTH GUARD
         // ==========================================
@@ -81,7 +214,7 @@
             const sessionRole = localStorage.getItem('restaurantSessionRole');
             
             if (!sessionId || (sessionRole !== 'WAITER' && sessionRole !== 'ADMIN')) {
-                window.location.replace('/login');
+                window.location.replace('/login.html');
                 return false;
             }
             return true;
@@ -167,14 +300,14 @@
         // URL ROUTING & STATE
         const routeMap = { 'pre-booked': 'prebooked', 'open-tables': 'open', 'should-leave': 'shouldleave', 'all-tables': 'tables' };
         const reverseRouteMap = { 'prebooked': 'pre-booked', 'open': 'open-tables', 'shouldleave': 'should-leave', 'tables': 'all-tables' };
-        const pathParts = window.location.pathname.split('/');
-        let activeView = (pathParts.length > 2 && routeMap[pathParts[2]]) ? routeMap[pathParts[2]] : 'prebooked';
+        let hash = window.location.hash.replace('#', '');
+        let activeView = routeMap[hash] ? routeMap[hash] : 'prebooked';
         let filterGuestCount = 'all';
         let filterArea = 'all';
 
         window.addEventListener('popstate', () => {
-            const pp = window.location.pathname.split('/');
-            activeView = (pp.length > 2 && routeMap[pp[2]]) ? routeMap[pp[2]] : 'prebooked';
+            let hash = window.location.hash.replace('#', '');
+            activeView = routeMap[hash] ? routeMap[hash] : 'prebooked';
             renderNav();
             renderMain();
         });
@@ -270,7 +403,7 @@
 
         function switchView(id) {
             activeView = id;
-            history.pushState(null, '', `/waiter-dashboard/${reverseRouteMap[id]}`);
+            history.pushState(null, '', `/waiter.html#${reverseRouteMap[id]}`);
             renderNav();
             renderMain();
         }
@@ -290,10 +423,11 @@
 
         async function updateGlobalStatus(resId, newStatus) {
             try {
+                const waiterId = localStorage.getItem('restaurantSessionUserId');
                 const response = await fetch(`http://localhost:8080/api/reservations/${resId}/status`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ status: newStatus.toUpperCase() })
+                    body: JSON.stringify({ status: newStatus.toUpperCase(), waiterId: waiterId })
                 });
                 if (response.ok) {
                     reservations = reservations.map(r => r.id == resId ? { ...r, status: newStatus } : r);
@@ -623,8 +757,10 @@
             const tableObj = tables.find(t => t.id == tId);
             
             const g = document.getElementById('wiGuests').value;
-            const d = parseInt(document.getElementById('wiDuration').value);
-            const n = document.getElementById('wiName').value || 'Walk-In Customer';
+            const d = parseInt(document.getElementById('wiDuration').value) || 2;
+            const n = document.getElementById('wiName').value;
+            const p = document.getElementById('wiPhone').value;
+            const waiterId = localStorage.getItem('restaurantSessionUserId') ? parseInt(localStorage.getItem('restaurantSessionUserId')) : null;
             
             const sDate = `${CURRENT_TIME.getFullYear()}-${(CURRENT_TIME.getMonth()+1).toString().padStart(2, '0')}-${CURRENT_TIME.getDate().toString().padStart(2, '0')}`;
             const sTime = `${CURRENT_TIME.getHours().toString().padStart(2,'0')}:${CURRENT_TIME.getMinutes().toString().padStart(2,'0')}`;
@@ -634,11 +770,15 @@
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        customerId: -1, // -1 signals the backend to dynamically attach or create the Walk-In profile
+                        customerId: -1, 
+                        contactInfo: p,
+                        walkInName: n,
+                        waiterId: waiterId,
                         tableId: tableObj.id,
                         date: sDate,
                         time: sTime,
-                        partySize: parseInt(g)
+                        partySize: parseInt(g),
+                        duration: d
                     })
                 });
 
@@ -791,7 +931,7 @@
                 
                 <div>
                     <label class="flex items-center gap-2 text-sm font-bold text-gray-900 mb-1.5"><i data-lucide="users" class="w-4 h-4 opacity-70"></i> Number of Guests <span class="text-red-500">*</span></label>
-                    <input type="number" id="wiGuests" min="1" required placeholder="Enter party size" class="w-full bg-gray-50 focus:bg-white border border-gray-100 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:border-gray-300 focus:ring-1 focus:ring-gray-300 transition-colors">
+                    <input type="number" id="wiGuests" min="1" required placeholder="Enter number of guests" class="w-full bg-gray-50 focus:bg-white border border-gray-100 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:border-gray-300 focus:ring-1 focus:ring-gray-300 transition-colors">
                     <p class="text-[12px] text-gray-500 font-medium mt-1.5" id="modalCapacityErr">Maximum capacity: X guests</p>
                 </div>
                 

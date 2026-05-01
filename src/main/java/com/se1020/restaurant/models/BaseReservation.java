@@ -21,6 +21,12 @@ public abstract class BaseReservation {
     @JoinColumn(name = "customer_id", nullable = false)
     private Customer customer;
 
+    private String walkInName;
+
+    @ManyToOne
+    @JoinColumn(name = "assigned_waiter_id", nullable = true)
+    private Waiter assignedWaiter;
+
     public Integer getId() { return id; }
     public void setId(Integer id) { this.id = id; }
 
@@ -41,4 +47,10 @@ public abstract class BaseReservation {
 
     public Customer getCustomer() { return customer; }
     public void setCustomer(Customer customer) { this.customer = customer; }
+
+    public String getWalkInName() { return walkInName; }
+    public void setWalkInName(String walkInName) { this.walkInName = walkInName; }
+
+    public Waiter getAssignedWaiter() { return assignedWaiter; }
+    public void setAssignedWaiter(Waiter assignedWaiter) { this.assignedWaiter = assignedWaiter; }
 }
