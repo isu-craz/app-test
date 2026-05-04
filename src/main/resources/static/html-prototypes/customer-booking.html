@@ -107,20 +107,24 @@
                 <!-- Filter Card -->
                 <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-xl shadow-sm bg-card text-card-foreground">
                     <div class="p-6">
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label class="mb-2 block text-sm font-semibold leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Select Date (today - 7 days ahead)</label>
-                                <input type="date" id="bookDate" class="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50" onchange="checkFilters()">
+                                <label class="mb-2 block text-sm font-semibold leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Select Date</label>
+                                <input type="date" id="bookDate" class="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-500 disabled:cursor-not-allowed disabled:opacity-50" onchange="checkFilters()">
                             </div>
                             <div>
-                                <label class="mb-2 block text-sm font-semibold leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Select Time</label>
-                                <input type="time" id="bookTime" class="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50" onchange="checkFilters()">
-                            </div>
-                            <div>
-                                <label class="mb-2 block text-sm font-semibold leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Party Size</label>
-                                <input type="number" id="bookParty" min="1" max="10" value="2" class="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50" oninput="checkFilters(); renderTables();">
+                                <label class="mb-2 block text-sm font-semibold leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Guest Count</label>
+                                <input type="number" id="bookParty" min="1" max="50" value="2" class="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-500 disabled:cursor-not-allowed disabled:opacity-50" oninput="checkFilters(); renderTables();">
                             </div>
                         </div>
+                        
+                        <div class="mt-5 pt-5 border-t border-amber-200/50">
+                            <label class="mb-2 block text-sm font-semibold">Filter by Area</label>
+                            <div class="flex flex-wrap gap-2" id="areaFilterContainer">
+                                <!-- Rendered by JS -->
+                            </div>
+                        </div>
+
                         <p id="filterNotice" class="text-sm text-amber-700 mt-3 flex items-center gap-2 hidden">
                             <i data-lucide="calendar" class="w-4 h-4"></i>
                             <span id="filterNoticeText"></span>
@@ -412,8 +416,8 @@
 
                                     <div id="mTableContainer" class="flex justify-between"><span class="text-gray-600">Table:</span><span id="mTable" class="font-medium"></span></div>
                                     <div class="flex justify-between"><span class="text-gray-600">Area:</span><span id="mArea" class="font-medium"></span></div>
-                                    <div class="flex justify-between"><span class="text-gray-600">Capacity:</span><span id="mCap" class="font-medium"></span></div>
-                                    <div class="flex justify-between items-center"><span class="text-gray-600">Party Size:</span><input type="number" id="mPartyInput" min="1" onchange="this.value = Math.max(1, Math.min(parseInt(this.max) || 100, parseInt(this.value) || 1));" oninput="if(parseInt(this.value) > parseInt(this.max)) this.value = this.max;" class="flex h-8 w-20 rounded-md border border-amber-300 bg-white px-2 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-amber-500 font-semibold text-amber-900 text-right"/></div>
+                                    <div class="flex justify-between"><span class="text-gray-600">Chair Count:</span><span id="mCap" class="font-medium"></span></div>
+                                    <div class="flex justify-between items-center"><span class="text-gray-600">Guest Count:</span><input type="number" id="mPartyInput" min="1" onchange="this.value = Math.max(1, Math.min(parseInt(this.max) || 100, parseInt(this.value) || 1));" oninput="if(parseInt(this.value) > parseInt(this.max)) this.value = this.max;" class="flex h-8 w-20 rounded-md border border-amber-300 bg-white px-2 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-amber-500 font-semibold text-amber-900 text-right"/></div>
                                     
                                     <div class="mt-4 pt-4 border-t border-amber-200">
                                         <span id="mFeaturesLabel" class="text-gray-600 font-medium block mb-2">Features:</span>
@@ -424,13 +428,8 @@
 
                                     <div id="mDurationContainer" class="flex justify-between items-center mt-3 pt-2 border-t border-amber-200">
                                         <span class="text-gray-600 font-medium">Duration:</span>
-                                        <select id="bookDuration" class="flex h-8 w-28 items-center justify-between rounded-md border border-amber-300 bg-white px-2 py-1 text-sm shadow-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-amber-500 font-semibold text-amber-900">
-                                            <option value="1">1 Hour</option>
-                                            <option value="2" selected>2 Hours</option>
-                                            <option value="3">3 Hours</option>
-                                            <option value="4">4 Hours</option>
-                                            <option value="5">5 Hours</option>
-                                        </select>
+                                        <span id="mDurationText" class="font-bold text-amber-900"></span>
+                                        <input type="hidden" id="bookDuration" value="1">
                                     </div>
                                 </div>
                             </div>
@@ -482,6 +481,7 @@
         // SPA View Switching Logic
         const navViews = ['table-booking', 'area-booking', 'past-reservations', 'reviews', 'profile-settings'];
         function switchView(targetId, updateUrl = true) {
+            if (typeof clearSelection === 'function' && targetId !== 'table-booking') clearSelection();
             navViews.forEach(v => {
                 // Hide panel
                 document.getElementById('view-' + v).classList.add('hidden');
@@ -616,7 +616,7 @@
             
             document.getElementById('bookDate').value = dateStr;
             document.getElementById('areaBookDate').value = dateStr;
-            document.getElementById('bookTime').value = formatTimeForInput(nextHourDate);
+            
             
             if(typeof checkFilters === 'function') checkFilters();
             if(typeof renderTables === 'function') renderTables();
@@ -640,7 +640,7 @@
             
             document.getElementById('bookDate').value = defaultDateStr;
             document.getElementById('areaBookDate').value = defaultDateStr;
-            document.getElementById('bookTime').value = formatTimeForInput(nextHourDate);
+            
             
             if(typeof checkFilters === 'function') checkFilters();
             if(typeof renderTables === 'function') renderTables();
@@ -768,152 +768,304 @@
         }
         document.getElementById('areaBookDate').addEventListener('change', renderAreaBookings);
 
-        function checkFilters() {
-            const date = document.getElementById('bookDate').value;
-            const time = document.getElementById('bookTime').value;
-            const notice = document.getElementById('filterNotice');
-            const noticeText = document.getElementById('filterNoticeText');
-            
-            if(date && time) {
-                notice.classList.remove('hidden');
-                noticeText.innerText = `Showing availability for ${date} at ${time}`;
-            } else {
-                notice.classList.add('hidden');
-            }
+        let RESTAURANT_OPEN_HOUR = 10;
+        let RESTAURANT_CLOSE_HOUR = 22;
+        let selectedAreaFilter = 'ALL';
+        
+        let MIN_BOOKING_HOURS = 1;
+        let MAX_BOOKING_HOURS = 5;
+        let timelineSelection = { tableId: null, startHour: null, endHour: null };
+
+        function setAreaFilter(area) {
+            selectedAreaFilter = area;
+            renderAreaFilters();
             renderTables();
         }
 
-        // Render the 50 Table UI
+        function renderAreaFilters() {
+            const container = document.getElementById('areaFilterContainer');
+            if(!container) return;
+            let html = `<button onclick="setAreaFilter('ALL')" class="px-4 py-1.5 rounded-full text-sm font-bold transition-colors ${selectedAreaFilter === 'ALL' ? 'bg-amber-600 text-white shadow-sm' : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'}">All Areas</button>`;
+            
+            AREAS.forEach(a => {
+                const isActive = selectedAreaFilter === a;
+                html += `<button onclick="setAreaFilter('${a}')" class="px-4 py-1.5 rounded-full text-sm font-bold transition-colors ${isActive ? 'bg-amber-600 text-white shadow-sm' : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'}">${a}</button>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function checkFilters() {
+            const date = document.getElementById('bookDate').value;
+            const notice = document.getElementById('filterNotice');
+            const noticeText = document.getElementById('filterNoticeText');
+            
+            if(date) {
+                notice.classList.remove('hidden');
+                noticeText.innerText = `Showing availability for ${date}`;
+            } else {
+                notice.classList.add('hidden');
+            }
+            renderAreaFilters();
+            renderTables();
+        }
+
+        // Render the Timeline View
         function renderTables() {
             const container = document.getElementById('areasContainer');
             const date = document.getElementById('bookDate').value;
-            const time = document.getElementById('bookTime').value;
             const partySize = parseInt(document.getElementById('bookParty').value) || 1;
             
-            let html = '';
-            AREAS.forEach(area => {
-                const areaTables = tables.filter(t => t.area === area);
+            if (!date) {
+                container.innerHTML = '<div class="p-8 text-center bg-gray-50 text-gray-500 rounded-lg border shadow-sm font-medium">Please select a date to view availability.</div>';
+                return;
+            }
+
+            const numHours = RESTAURANT_CLOSE_HOUR - RESTAURANT_OPEN_HOUR;
+            if (numHours <= 0) return;
+
+            // Generate Header
+            let headerHtml = `<div class="grid sticky top-0 z-30 shadow-sm bg-white" style="grid-template-columns: 120px repeat(${numHours}, 1fr);">
+                                <div class="p-2 font-bold text-gray-700 flex items-center text-[10px] uppercase bg-white border-r border-b border-gray-200">Table</div>`;
+            for(let h = RESTAURANT_OPEN_HOUR; h < RESTAURANT_CLOSE_HOUR; h++) {
+                const hourStr = h > 12 ? `${h-12} PM` : (h===12 ? `12 PM` : `${h} AM`);
+                headerHtml += `<div class="p-1.5 border-r border-b border-gray-200 text-center font-bold text-[10px] text-gray-500 bg-gray-50 flex items-center justify-center">${hourStr}</div>`;
+            }
+            headerHtml += `</div>`;
+
+            let rowsHtml = '';
+            let areasToRender = selectedAreaFilter === 'ALL' ? AREAS : [selectedAreaFilter];
+            let tablesShown = 0;
+
+            areasToRender.forEach(area => {
+                const areaTables = tables.filter(t => t.area === area && t.capacity >= partySize);
                 if(areaTables.length === 0) return;
                 
-                html += `
-                <div class="rounded-xl border bg-white text-card-foreground shadow-sm">
-                    <div class="flex flex-col space-y-1.5 p-6">
-                        <h3 class="font-semibold leading-none tracking-tight flex items-center gap-2 text-2xl">
-                            <i data-lucide="map-pin" class="w-5 h-5 text-amber-600" style="stroke-width: 2.5;"></i>
-                            ${area}
-                        </h3>
-                    </div>
-                    <div class="p-6 pt-0">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                `;
+                tablesShown += areaTables.length;
+                rowsHtml += `<div class="bg-gradient-to-r from-amber-100/50 to-transparent p-1.5 pl-3 font-bold text-amber-900 text-[10px] border-b border-amber-200/50 uppercase tracking-wider flex items-center gap-2">
+                                <i data-lucide="map-pin" class="w-3 h-3"></i> ${area}
+                             </div>`;
+                
+                areaTables.forEach(table => {
+                    const tableRes = allReservations.filter(r => 
+                        r.reservationDate === date && 
+                        r.table && r.table.id === table.id && 
+                        r.status !== 'CANCELLED'
+                    );
 
-                areaTables.forEach(t => {
-                    const capacityValid = partySize <= t.capacity;
+                    let rowContent = `<div class="grid border-b border-gray-100 relative group min-h-[44px]" style="grid-template-columns: 120px repeat(${numHours}, 1fr);">
+                                        <div class="p-2 pl-3 font-bold text-gray-700 text-sm flex items-center bg-white group-hover:bg-gray-50 border-r border-gray-200 z-20">
+                                            T${table.number} <span class="text-[9px] ml-1 text-gray-400">(${table.capacity})</span>
+                                        </div>`;
                     
-                    // Check if the requested start time falls inside any existing booking's duration block
-                    const isReserved = allReservations.some(r => {
-                        if (r.table && r.table.id !== t.id || r.reservationDate !== date || r.status === 'CANCELLED') return false;
-                        
-                        const [tHr, tMin] = time.split(':').map(Number);
-                        const targetMins = tHr * 60 + tMin;
-                        
-                        const [rHr, rMin] = r.reservationTime.substring(0,5).split(':').map(Number);
-                        const rStartMins = rHr * 60 + rMin;
-                        const rDuration = r.duration || 2; 
-                        const rEndMins = rStartMins + (rDuration * 60);
+                    // Render clickable empty slots for each hour
+                    const todayStr = `${CURRENT_TIME.getFullYear()}-${(CURRENT_TIME.getMonth()+1).toString().padStart(2, '0')}-${CURRENT_TIME.getDate().toString().padStart(2, '0')}`;
+                    const isToday = (date === todayStr);
+                    const curHour = CURRENT_TIME.getHours();
 
-                        // If target time is within the [start, end) block, it is occupied!
-                        return targetMins >= rStartMins && targetMins < rEndMins;
-                    });
-
-                    let isBounded = true;
-                    if (date) {
-                        const todayStart = new Date(CURRENT_TIME);
-                        todayStart.setHours(0,0,0,0);
-                        const selectedDate = new Date(date);
-                        selectedDate.setHours(0,0,0,0);
-                        const diffDays = Math.floor((selectedDate - todayStart) / (1000 * 60 * 60 * 24));
-                        if (diffDays < 0 || diffDays > 6) isBounded = false;
+                    for(let i=0; i<numHours; i++) {
+                        const cellHour = RESTAURANT_OPEN_HOUR + i;
+                        if (isToday && cellHour < curHour) {
+                            rowContent += `<div class="border-r border-gray-100 bg-gray-100 flex items-center justify-center cursor-not-allowed h-full relative overflow-hidden" title="Passed"><div class="absolute inset-0 opacity-10" style="background: repeating-linear-gradient(45deg, transparent, transparent 5px, #000 5px, #000 10px);"></div></div>`;
+                        } else {
+                            rowContent += `<div id="cell-${table.id}-${cellHour}" onclick="handleTimelineClick('${table.id}', ${cellHour})" class="border-r border-gray-100 cursor-pointer hover:bg-amber-50 transition-colors h-full timeline-cell" data-hour="${cellHour}"></div>`;
+                        }
                     }
 
-                    const isAvailable = date && time ? (!isReserved && capacityValid && isBounded) : true;
-
-                    if (date && time) {
-                        let statusHtml = '';
-                        let btnClass = '';
-                        let ringClass = '';
+                    // Overlay Reservations
+                    tableRes.forEach(r => {
+                        const [hours, mins] = r.reservationTime.substring(0,5).split(':').map(Number);
+                        let offsetHours = hours - RESTAURANT_OPEN_HOUR;
+                        let offsetMins = mins / 60;
+                        let startCol = offsetHours + offsetMins;
                         
-                        if (isAvailable) {
-                            btnClass = 'bg-green-50 border-green-300 hover:bg-green-100 hover:scale-105 cursor-pointer shadow-sm';
-                            ringClass = 'bg-white border-green-400 text-green-800';
-                            statusHtml = '<i data-lucide="check-circle-2" class="w-4 h-4 text-green-600"></i><span class="text-[11px] text-green-700 font-bold uppercase tracking-wider">Available</span>';
-                        } else if (!isBounded) {
-                            btnClass = 'bg-red-50 border-red-300 opacity-70 cursor-not-allowed shadow-inner';
-                            ringClass = 'bg-red-100 border-red-400 text-red-800';
-                            statusHtml = '<i data-lucide="alert-circle" class="w-4 h-4 text-red-600"></i><span class="text-[11px] text-red-700 font-bold whitespace-nowrap">OVER > 7 DAYS</span>';
-                        } else if (!capacityValid) {
-                            btnClass = 'bg-gray-100 border-gray-200 opacity-60 cursor-not-allowed';
-                            ringClass = 'bg-gray-200 border-gray-400 text-gray-500';
-                            statusHtml = '<i data-lucide="users" class="w-4 h-4 text-gray-500"></i><span class="text-[11px] text-gray-600 font-bold uppercase tracking-wider">Too Small</span>';
-                        } else {
-                            // Reserved
-                            btnClass = 'bg-red-50 border-red-300 opacity-70 cursor-not-allowed shadow-inner';
-                            ringClass = 'bg-red-100 border-red-400 text-red-800';
-                            statusHtml = '<i data-lucide="x-circle" class="w-4 h-4 text-red-600"></i><span class="text-[11px] text-red-700 font-bold uppercase tracking-wider">Reserved</span>';
+                        const duration = r.duration || 2;
+                        const spanCols = duration;
+                        
+                        if(startCol + spanCols <= 0 || startCol >= numHours) return;
+
+                        let renderStartCol = startCol;
+                        let renderSpan = spanCols;
+                        
+                        if(renderStartCol < 0) {
+                            renderSpan += renderStartCol;
+                            renderStartCol = 0;
+                        }
+                        if(renderStartCol + renderSpan > numHours) {
+                            renderSpan = numHours - renderStartCol;
                         }
 
-                        html += `
-                                <button ${isAvailable ? `onclick="openModal('${t.id}')"` : 'disabled'}
-                                    class="relative p-6 rounded-xl border-2 transition-all flex flex-col items-center justify-center ${btnClass}">
-                                    <div class="w-20 h-20 mx-auto rounded-full flex items-center justify-center mb-3 border-2 ${ringClass}">
-                                        <span class="font-black text-2xl">${t.number}</span>
-                                    </div>
-                                    <div class="text-center w-full">
-                                        <p class="text-base font-bold text-gray-800 mb-1">${t.capacity} seats</p>
-                                        
-                                        ${t.features && t.features.length > 0 ? `
-                                        <div class="flex flex-wrap items-center justify-center gap-1 mt-2 mb-3">
-                                            ${t.features.map(f => `<span class="bg-white/80 border border-black/10 rounded-md px-2 py-0.5 text-[11px] font-semibold text-gray-700 shadow-sm transition-colors hover:bg-white">${f}</span>`).join('')}
-                                        </div>
-                                        ` : '<div class="h-6 mt-2 mb-3"></div>'}
-                                        
-                                        <div class="flex items-center justify-center inline-flex gap-1.5 mt-auto bg-white rounded-full px-3 py-1 shadow-sm border border-black/5">
-                                            ${statusHtml}
-                                        </div>
-                                    </div>
-                                </button>
-                        `;
-                    } else {
-                        html += `
-                                <button onclick="alert('Please select date and time first')"
-                                    class="relative p-6 rounded-xl border-2 transition-all flex flex-col items-center justify-center bg-gray-50 border-gray-300 hover:bg-gray-100 hover:scale-105 cursor-pointer shadow-sm">
-                                    <div class="w-20 h-20 mx-auto rounded-full flex items-center justify-center mb-3 border-2 bg-white border-gray-400 text-gray-800">
-                                        <span class="font-black text-2xl">${t.number}</span>
-                                    </div>
-                                    <div class="text-center w-full">
-                                        <p class="text-base font-bold text-gray-800 mb-1">${t.capacity} seats</p>
-                                        
-                                        ${t.features && t.features.length > 0 ? `
-                                        <div class="flex flex-wrap items-center justify-center gap-1 mt-2 mb-3">
-                                            ${t.features.map(f => `<span class="bg-white border rounded-md px-2 py-0.5 text-[11px] font-semibold text-gray-600">${f}</span>`).join('')}
-                                        </div>
-                                        ` : '<div class="h-6 mt-2 mb-3"></div>'}
-                                        
-                                        <div class="flex items-center justify-center inline-flex gap-1.5 mt-auto bg-white rounded-full px-3 py-1 shadow-sm border border-black/5">
-                                            <i data-lucide="lock" class="w-4 h-4 text-gray-500"></i>
-                                            <span class="text-[11px] text-gray-600 font-bold uppercase tracking-wider">Pick Time</span>
-                                        </div>
-                                    </div>
-                                </button>
-                        `;
-                    }
-                });
+                        rowContent += `<div class="absolute inset-y-1 rounded border p-1 overflow-hidden shadow-sm flex items-center justify-center bg-red-50 border-red-200 text-red-800 z-10 cursor-not-allowed reserved-block" data-table="${table.id}" data-starthour="${renderStartCol + RESTAURANT_OPEN_HOUR}" data-endhour="${renderStartCol + renderSpan + RESTAURANT_OPEN_HOUR}" 
+                                            style="left: calc(120px + ((100% - 120px) * ${renderStartCol/numHours})); width: calc(((100% - 120px) * ${renderSpan/numHours}) - 4px);"
+                                            title="Reserved">
+                                            <div class="text-[10px] font-bold leading-tight flex items-center gap-1"><i data-lucide="lock" class="w-3 h-3"></i> Reserved</div>
+                                       </div>`;
+                    });
 
-                html += `</div></div></div>`;
+                    // Add current time indicator if showing today
+                    if (date === todayStr) {
+                        const curOffsetHours = CURRENT_TIME.getHours() - RESTAURANT_OPEN_HOUR;
+                        const curOffsetMins = CURRENT_TIME.getMinutes() / 60;
+                        const curCol = curOffsetHours + curOffsetMins;
+                        if(curCol >= 0 && curCol <= numHours) {
+                            rowContent += `<div class="absolute inset-y-0 w-0.5 bg-orange-500 z-15" style="left: calc(120px + ((100% - 120px) * ${curCol/numHours})); box-shadow: 0 0 4px rgba(249,115,22,0.5);"></div>`;
+                        }
+                    }
+
+                    rowContent += `</div>`;
+                    rowsHtml += rowContent;
+                });
             });
 
-            container.innerHTML = html;
+            if (tablesShown === 0) {
+                container.innerHTML = `<div class="p-8 text-center bg-gray-50 text-gray-500 rounded-lg border shadow-sm font-medium">No tables match your Guest Count (${partySize}) and Area filter.</div>`;
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm relative">
+                    <div class="overflow-x-auto min-w-[800px]">
+                        ${headerHtml}
+                        ${rowsHtml}
+                    </div>
+                </div>
+                <div class="flex items-center justify-end gap-4 text-xs font-bold text-gray-500 mt-2 px-2">
+                    <div class="flex items-center gap-1.5"><div class="w-3 h-3 rounded bg-white border border-gray-200"></div> Available (Click to book)</div>
+                    <div class="flex items-center gap-1.5"><div class="w-3 h-3 rounded bg-red-50 border border-red-200 text-red-500 flex items-center justify-center"><i data-lucide="lock" class="w-2 h-2"></i></div> Reserved</div>
+                </div>
+            `;
             lucide.createIcons();
+        }
+
+        // Timeline Selection Logic
+        function clearSelection() {
+            timelineSelection = { tableId: null, startHour: null, endHour: null };
+            document.querySelectorAll('.timeline-cell').forEach(cell => {
+                cell.classList.remove('bg-amber-200', 'border-amber-400');
+            });
+            const fab = document.getElementById('bookingFab');
+            if(fab) fab.classList.add('translate-y-full', 'opacity-0');
+        }
+
+        function handleTimelineClick(tableId, hour) {
+            // If they clicked a different table, reset
+            if (timelineSelection.tableId !== null && timelineSelection.tableId !== tableId) {
+                clearSelection();
+            }
+            
+            const selectedDate = document.getElementById('bookDate').value;
+            const todayStr = `${CURRENT_TIME.getFullYear()}-${(CURRENT_TIME.getMonth()+1).toString().padStart(2, '0')}-${CURRENT_TIME.getDate().toString().padStart(2, '0')}`;
+            if (selectedDate === todayStr && hour < CURRENT_TIME.getHours()) {
+                alert("You cannot book a time slot in the past.");
+                clearSelection();
+                return;
+            }
+
+            if (timelineSelection.startHour === null) {
+                // First click
+                timelineSelection.tableId = tableId;
+                timelineSelection.startHour = hour;
+                renderSelectionHighlight();
+                return;
+            }
+
+            if (timelineSelection.startHour !== null && timelineSelection.endHour === null) {
+                // Second click
+                if (hour <= timelineSelection.startHour) {
+                    // Clicked backwards or same cell, reset start to this cell
+                    clearSelection();
+                    timelineSelection.tableId = tableId;
+                    timelineSelection.startHour = hour;
+                    renderSelectionHighlight();
+                    return;
+                }
+
+                // Check Max Hours
+                const duration = hour - timelineSelection.startHour;
+                if (duration > MAX_BOOKING_HOURS) {
+                    alert(`Maximum booking duration is ${MAX_BOOKING_HOURS} hours.`);
+                    return;
+                }
+
+                if (duration < MIN_BOOKING_HOURS) {
+                    alert(`Minimum booking duration is ${MIN_BOOKING_HOURS} hours.`);
+                    return;
+                }
+
+                // Check for overlapping reserved blocks
+                const tableBlocks = document.querySelectorAll(`.reserved-block[data-table="${tableId}"]`);
+                for(let block of tableBlocks) {
+                    const blockStart = parseInt(block.dataset.starthour);
+                    // If the reserved block starts within our selected range
+                    if (blockStart >= timelineSelection.startHour && blockStart < hour) {
+                        alert("You cannot select a range that overlaps an existing reservation.");
+                        return;
+                    }
+                }
+
+                timelineSelection.endHour = hour;
+                renderSelectionHighlight();
+                showBookingFab();
+            } else if (timelineSelection.startHour !== null && timelineSelection.endHour !== null) {
+                // Third click resets
+                clearSelection();
+                timelineSelection.tableId = tableId;
+                timelineSelection.startHour = hour;
+                renderSelectionHighlight();
+            }
+        }
+
+        function renderSelectionHighlight() {
+            // Clear existing highlights
+            document.querySelectorAll('.timeline-cell').forEach(cell => {
+                cell.classList.remove('bg-amber-200', 'border-amber-400');
+            });
+
+            if(timelineSelection.tableId === null) return;
+
+            const tId = timelineSelection.tableId;
+            const start = timelineSelection.startHour;
+            const end = timelineSelection.endHour !== null ? timelineSelection.endHour : start + 1; // highlight at least 1 block
+
+            for(let h = start; h < end; h++) {
+                const cell = document.getElementById(`cell-${tId}-${h}`);
+                if (cell) {
+                    cell.classList.add('bg-amber-200', 'border-amber-400');
+                }
+            }
+        }
+
+        function showBookingFab() {
+            let fab = document.getElementById('bookingFab');
+            if(!fab) {
+                fab = document.createElement('div');
+                fab.id = 'bookingFab';
+                fab.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-6 py-3 rounded-full shadow-2xl flex items-center gap-6 z-50 transition-all duration-300 translate-y-full opacity-0';
+                fab.innerHTML = `
+                    <div class="flex flex-col">
+                        <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">Selected Time</span>
+                        <span id="fabTimeRange" class="font-bold">--:-- to --:--</span>
+                    </div>
+                    <button onclick="triggerTimelineBooking()" class="bg-amber-500 hover:bg-amber-600 text-gray-900 font-bold px-5 py-2 rounded-full shadow-sm transition-colors flex items-center gap-2">
+                        Book Selection <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="clearSelection()" class="text-gray-400 hover:text-white p-1 rounded-full"><i data-lucide="x" class="w-5 h-5"></i></button>
+                `;
+                document.body.appendChild(fab);
+                lucide.createIcons();
+            }
+            
+            const startStr = `${timelineSelection.startHour.toString().padStart(2, '0')}:00`;
+            const endStr = `${timelineSelection.endHour.toString().padStart(2, '0')}:00`;
+            document.getElementById('fabTimeRange').innerText = `${startStr} to ${endStr}`;
+            
+            fab.classList.remove('translate-y-full', 'opacity-0');
+        }
+
+        function triggerTimelineBooking() {
+            if(!timelineSelection.tableId || !timelineSelection.startHour || !timelineSelection.endHour) return;
+            openModal(timelineSelection.tableId, timelineSelection.startHour, timelineSelection.endHour);
+            const fab = document.getElementById('bookingFab');
+            if(fab) fab.classList.add('translate-y-full', 'opacity-0');
         }
 
         // Modal Logic
@@ -964,10 +1116,10 @@
             document.getElementById('bookingModal').classList.remove('hidden');
         }
 
-        function openModal(tId) {
+        function openModal(tId, startHour, endHour) {
             const date = document.getElementById('bookDate').value;
-            const time = document.getElementById('bookTime').value;
-            const partySize = document.getElementById('bookParty').value;
+            const time = startHour ? `${startHour.toString().padStart(2, '0')}:00` : "12:00";
+            const partySize = document.getElementById('bookParty').value; // Guest Count
             
             if(!date || !time) {
                 alert("Please select date and time first!");
@@ -983,6 +1135,7 @@
 
             document.getElementById('mDate').innerText = date;
             document.getElementById('mTime').innerText = time;
+            document.getElementById('bookingModal').dataset.selectedTime = time;
             document.getElementById('mTable').innerText = table.number;
             document.getElementById('mArea').innerText = table.area;
             document.getElementById('mCap').innerText = `${table.capacity} seats`;
@@ -992,6 +1145,12 @@
             document.getElementById('mTableTimeContainer').classList.remove('hidden');
             document.getElementById('mDurationContainer').classList.remove('hidden');
             document.getElementById('mAreaTimeContainer').classList.add('hidden');
+            
+            const calcDur = endHour - startHour;
+            document.getElementById('bookDuration').value = calcDur;
+            document.getElementById('mDurationText').innerText = `${calcDur} Hour${calcDur > 1 ? 's' : ''}`;
+            document.getElementById('mTime').innerText = `${time} to ${endHour.toString().padStart(2, '0')}:00`;
+            
 
             const partyInput = document.getElementById('mPartyInput');
             partyInput.value = partySize;
@@ -1044,6 +1203,14 @@
                     alert("End time must be after start time!");
                     return;
                 }
+                if (calcDuration < MIN_BOOKING_HOURS) {
+                    alert(`Area bookings must be at least ${MIN_BOOKING_HOURS} hours long.`);
+                    return;
+                }
+                if (calcDuration > MAX_BOOKING_HOURS) {
+                    alert(`Area bookings cannot exceed ${MAX_BOOKING_HOURS} hours.`);
+                    return;
+                }
 
                 payload.targetAreaId = selectedAreaId;
                 payload.date = document.getElementById('areaBookDate').value;
@@ -1053,7 +1220,7 @@
             } else {
                 payload.tableId = selectedTableId;
                 payload.date = document.getElementById('bookDate').value;
-                payload.time = document.getElementById('bookTime').value;
+                payload.time = document.getElementById('bookingModal').dataset.selectedTime;
                 payload.partySize = document.getElementById('mPartyInput').value;
                 payload.duration = parseInt(document.getElementById('bookDuration').value);
             }
@@ -1326,7 +1493,7 @@
         areaDefault.setDate(areaDefault.getDate() + 7);
         document.getElementById('areaBookDate').value = formatDateForInput(areaDefault);
         
-        document.getElementById('bookTime').value = simNextHourStr;
+        
 
         checkFilters(); 
         renderAreaBookings();
