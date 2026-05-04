@@ -71,21 +71,40 @@ public class ReservationService {
         return true;
     }
 
+    @Autowired
+    private WaiterRepository waiterRepository;
+
     @Transactional
-    public BaseReservation createReservation(Integer customerId, Integer tableId, Integer targetAreaId, LocalDate date, LocalTime time, int partySize, int duration) {
-        Customer customer;
-        if (customerId != null && customerId == -1) {
-            customer = customerRepository.findByEmail("walkin@restaurant.local").orElseGet(() -> {
-                Customer newWalkIn = new Customer();
-                newWalkIn.setUsername("Walk-In Customer");
-                newWalkIn.setEmail("walkin@restaurant.local");
-                newWalkIn.setPassword("secure_password_walkin");
-                newWalkIn.setPhoneNumber("-");
-                return customerRepository.save(newWalkIn);
-            });
-        } else {
-            customer = customerRepository.findById(customerId)
-                    .orElseThrow(() -> new RuntimeException("Customer not found"));
+    public BaseReservation createReservation(Integer customerId, String contactInfo, String walkInName, Integer waiterId, Integer tableId, Integer targetAreaId, LocalDate date, LocalTime time, int partySize, int duration) {
+        Customer customer = null;
+        
+        // 1. If Contact Info is provided, try to find an existing user
+        if (contactInfo != null && !contactInfo.trim().isEmpty()) {
+            customer = customerRepository.findByEmailOrPhoneNumber(contactInfo, contactInfo).orElse(null);
+        }
+
+        // 2. Fallback to normal logic
+        if (customer == null) {
+            if (customerId != null && customerId == -1) {
+                customer = customerRepository.findByEmail("walkin@restaurant.local").orElseGet(() -> {
+                    Customer newWalkIn = new Customer();
+                    newWalkIn.setUsername("Walk-In Customer");
+                    newWalkIn.setEmail("walkin@restaurant.local");
+                    newWalkIn.setPassword("secure_password_walkin");
+                    newWalkIn.setPhoneNumber("-");
+                    return customerRepository.save(newWalkIn);
+                });
+            } else if (customerId != null) {
+                customer = customerRepository.findById(customerId)
+                        .orElseThrow(() -> new RuntimeException("Customer not found"));
+            } else {
+                throw new RuntimeException("Customer ID or Contact Info is required");
+            }
+        }
+
+        Waiter assignedWaiter = null;
+        if (waiterId != null) {
+            assignedWaiter = waiterRepository.findById(waiterId).orElse(null);
         }
         
         long daysUntilReservation = ChronoUnit.DAYS.between(LocalDate.now(), date);
@@ -104,6 +123,8 @@ public class ReservationService {
             
             AreaReservation res = new AreaReservation();
             res.setCustomer(customer);
+            if (walkInName != null && !walkInName.trim().isEmpty()) res.setWalkInName(walkInName);
+            if (assignedWaiter != null) res.setAssignedWaiter(assignedWaiter);
             res.setReservationDate(date);
             res.setReservationTime(time);
             res.setPartySize(partySize);
@@ -124,6 +145,8 @@ public class ReservationService {
             
             TableReservation res = new TableReservation();
             res.setCustomer(customer);
+            if (walkInName != null && !walkInName.trim().isEmpty()) res.setWalkInName(walkInName);
+            if (assignedWaiter != null) res.setAssignedWaiter(assignedWaiter);
             res.setReservationDate(date);
             res.setReservationTime(time);
             res.setPartySize(partySize);
@@ -142,14 +165,20 @@ public class ReservationService {
     }
 
     @Transactional
-    public BaseReservation updateReservationStatus(Integer id, String newStatus, String type) {
+    public BaseReservation updateReservationStatus(Integer id, String newStatus, String type, Integer waiterId) {
         if ("AREA".equalsIgnoreCase(type)) {
             AreaReservation res = areaReservationRepository.findById(id).orElseThrow(() -> new RuntimeException("Reservation not found"));
             res.setStatus(newStatus);
+            if (waiterId != null && res.getAssignedWaiter() == null) {
+                waiterRepository.findById(waiterId).ifPresent(res::setAssignedWaiter);
+            }
             return areaReservationRepository.save(res);
         } else {
             TableReservation res = tableReservationRepository.findById(id).orElseThrow(() -> new RuntimeException("Reservation not found"));
             res.setStatus(newStatus);
+            if (waiterId != null && res.getAssignedWaiter() == null) {
+                waiterRepository.findById(waiterId).ifPresent(res::setAssignedWaiter);
+            }
             return tableReservationRepository.save(res);
         }
     }

@@ -6,24 +6,24 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 public class PageController {
 
-    @GetMapping("/login")
+    @GetMapping({"/login"})
     public String loginPage() {
-        return "forward:/html-prototypes/login-portal.html";
+        return "forward:/login.html";
     }
 
-    @GetMapping({"/waiter-dashboard", "/waiter-dashboard/{tab}"})
+    @GetMapping({"/waiter", "/waiter-dashboard", "/waiter-dashboard/{tab}"})
     public String waiterDashboard() {
-        return "forward:/html-prototypes/waiter-dashboard.html";
+        return "forward:/waiter.html";
     }
 
-    @GetMapping({"/admin-dashboard", "/admin-dashboard/{tab}"})
+    @GetMapping({"/admin", "/admin-dashboard", "/admin-dashboard/{tab}"})
     public String adminDashboard() {
-        return "forward:/html-prototypes/admin-dashboard.html";
+        return "forward:/admin.html";
     }
 
-    @GetMapping({"/customer-dashboard", "/customer-dashboard/{tab}"})
+    @GetMapping({"/customer", "/customer-dashboard", "/customer-dashboard/{tab}"})
     public String customerDashboard() {
-        return "forward:/html-prototypes/customer-booking.html";
+        return "forward:/customer.html";
     }
 
 }

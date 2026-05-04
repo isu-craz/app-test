@@ -22,6 +22,9 @@ public class ReservationController {
     // DTO class for receiving the JSON payload
     public static class CreateReservationRequest {
         public Integer customerId;
+        public String contactInfo;
+        public String walkInName;
+        public Integer waiterId;
         public Integer tableId;
         public Integer targetAreaId;
         public String date; // Format: YYYY-MM-DD
@@ -38,6 +41,9 @@ public class ReservationController {
 
             BaseReservation reservation = reservationService.createReservation(
                     request.customerId,
+                    request.contactInfo,
+                    request.walkInName,
+                    request.waiterId,
                     request.tableId,
                     request.targetAreaId,
                     date,
@@ -66,7 +72,14 @@ public class ReservationController {
             }
             if (type == null) type = "TABLE"; // Fallback for backwards compatibility
             
-            BaseReservation updated = reservationService.updateReservationStatus(id, newStatus, type);
+            Integer waiterId = null;
+            if (body.get("waiterId") != null) {
+                try {
+                    waiterId = Integer.parseInt(body.get("waiterId"));
+                } catch (NumberFormatException ignored) {}
+            }
+            
+            BaseReservation updated = reservationService.updateReservationStatus(id, newStatus, type, waiterId);
             return ResponseEntity.ok(updated);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());

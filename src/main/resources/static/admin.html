@@ -10,21 +10,98 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
         body { font-family: 'Inter', sans-serif; }
-        .tab-content { display: none; opacity: 0; transition: opacity 0.3s ease; }
-        .tab-content.active { display: block; opacity: 1; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
         .modal { display: none; opacity: 0; transition: opacity 0.2s ease; }
         .modal.active { display: flex; opacity: 1; }
     
         .timeline-grid {
             display: grid;
-            grid-template-columns: 150px repeat(28, minmax(40px, 1fr)); /* 10:00 to 24:00 */
+            
         }
         .sticky-left { position: sticky; left: 0; z-index: 20; }
         .sticky-top { position: sticky; top: 0; z-index: 30; }
         .sticky-corner { position: sticky; top: 0; left: 0; z-index: 40; }
 </style>
+
+    <script>
+
+        // ==========================================
+        // OVERRIDE DEFAULT BROWSER ALERTS WITH TOASTS
+        // ==========================================
+        window.alert = function(message) {
+            const container = document.getElementById('toast-container');
+            if (!container) {
+                console.log("Alert:", message);
+                return;
+            }
+            
+            const toast = document.createElement('div');
+            
+            // Auto-detect if it's an error/warning based on common keywords in the message
+            const msgLower = message.toLowerCase();
+            const isError = msgLower.includes('fail') || msgLower.includes('invalid') || msgLower.includes('error') || 
+                            msgLower.includes('overlap') || msgLower.includes('minimum') || msgLower.includes('maximum') || 
+                            msgLower.includes('must') || msgLower.includes('not found') || msgLower.includes('expired');
+            
+            // Base styling
+            toast.className = `transform transition-all duration-300 translate-x-full opacity-0 flex items-center gap-3 px-5 py-4 rounded-xl shadow-2xl border text-sm font-semibold max-w-md pointer-events-auto cursor-pointer `;
+            
+            if (isError) {
+                toast.className += 'bg-white/70 backdrop-blur-md border-red-100 text-red-900';
+            } else {
+                toast.className += 'bg-gray-900/70 backdrop-blur-md border-gray-800 text-white';
+            }
+            
+            const iconHTML = isError 
+                ? `<svg class="w-5 h-5 text-red-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`
+                : `<svg class="w-5 h-5 text-green-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+                
+            toast.innerHTML = `${iconHTML} <span>${message}</span>`;
+            
+            // Click to dismiss early
+            toast.onclick = () => {
+                toast.classList.add('opacity-0', 'translate-x-full');
+                setTimeout(() => toast.remove(), 300);
+            };
+            
+            container.appendChild(toast);
+            
+            // Trigger slide-in animation
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-x-full', 'opacity-0');
+            });
+            
+            // Auto remove after 4 seconds
+            setTimeout(() => {
+                if(toast.parentElement) {
+                    toast.classList.add('opacity-0', 'translate-x-full');
+                    setTimeout(() => toast.remove(), 300);
+                }
+            }, 4000);
+        };
+
+        function checkAuth() {
+            if (!localStorage.getItem('restaurantSessionUserId') || localStorage.getItem('restaurantSessionRole') !== 'ADMIN') {
+                window.location.replace('/login.html');
+            }
+        }
+        checkAuth();
+        window.addEventListener('pageshow', function(e) {
+            if (e.persisted || (window.performance && window.performance.getEntriesByType && window.performance.getEntriesByType('navigation').length > 0 && window.performance.getEntriesByType('navigation')[0].type === 'back_forward')) {
+                checkAuth();
+            }
+        });
+        window.addEventListener('visibilitychange', function() {
+            if (document.visibilityState === 'visible') checkAuth();
+        });
+    </script>
 </head>
 <body class="h-screen w-full bg-gray-50 flex text-slate-900 overflow-hidden">
+
+    <!-- Global Toast Container -->
+    <div id="toast-container" class="fixed top-6 right-6 z-[9999] flex flex-col gap-3 pointer-events-none"></div>
+
 
     <!-- Sidebar Navigation -->
     <aside class="w-64 bg-slate-50/50 border-r border-gray-200 p-4 flex flex-col shadow-sm z-10 hidden md:flex h-screen flex-shrink-0">
@@ -39,7 +116,7 @@
         </div>
 
         <nav class="flex-1 space-y-1.5">
-            <button id="tab-btn-overview" onclick="switchTab('overview')" class="w-full text-left py-3 px-3 rounded-lg flex items-center gap-3 bg-gray-900 text-white transition-all shadow-md">
+            <button id="tab-btn-overview" onclick="switchTab('overview')" class="w-full text-left py-3 px-3 rounded-lg flex items-center gap-3 hover:bg-gray-100 text-gray-700 transition-all">
                 <i data-lucide="layout-dashboard" class="w-5 h-5 opacity-90"></i>
                 <div class="flex flex-col">
                     <span class="text-sm font-medium leading-none mb-1">Overview</span>
@@ -75,21 +152,29 @@
                 </div>
             </button>
             <button id="tab-btn-schedule" onclick="switchTab('schedule')" class="w-full text-left py-3 px-3 rounded-lg flex items-center gap-3 hover:bg-gray-100 text-gray-700 transition-all">
-                <i data-lucide="calendar-days" class="w-5 h-5 flex-shrink-0"></i>
-                <span class="font-bold">Schedule View</span>
-            </button>
-
-            <button id="tab-btn-reviews" onclick="switchTab('reviews')" class="w-full text-left py-3 px-3 rounded-lg flex items-center gap-3 hover:bg-gray-100 text-gray-700 transition-all">
-                <i data-lucide="message-square" class="w-5 h-5 text-gray-500"></i>
+                <i data-lucide="calendar-days" class="w-5 h-5 text-gray-500"></i>
                 <div class="flex flex-col">
-                    <span class="text-sm font-medium leading-none mb-1"> Customer reviews</span>
-                    <span class="text-[11px] text-gray-500 font-medium leading-none">Feedback / complaints</span>
+                    <span class="text-sm font-medium leading-none mb-1">Schedule View</span>
+                    <span class="text-[11px] text-gray-500 font-medium leading-none">Timeline availability</span>
+                </div>
+            </button>            <button id="tab-btn-reviews" onclick="switchTab('reviews')" class="w-full text-left py-3 px-3 rounded-lg flex items-center gap-3 hover:bg-gray-100 text-gray-700 transition-all">
+                <i data-lucide="star" class="w-5 h-5 text-gray-400"></i>
+                <div class="flex flex-col">
+                    <span class="font-bold text-sm">Reviews</span>
+                    <span class="text-[10px] text-gray-500 font-normal mt-0.5">Manage feedback</span>
+                </div>
+            </button>
+            <button id="tab-btn-settings" onclick="switchTab('settings')" class="w-full text-left py-3 px-3 rounded-lg flex items-center gap-3 hover:bg-gray-100 text-gray-700 transition-all">
+                <i data-lucide="settings" class="w-5 h-5 text-gray-400"></i>
+                <div class="flex flex-col">
+                    <span class="font-bold text-sm">Settings</span>
+                    <span class="text-[10px] text-gray-500 font-normal mt-0.5">App configuration</span>
                 </div>
             </button>
         </nav>
 
         <div class="mt-4 pt-4 border-t border-gray-100 space-y-1">
-            <button class="flex items-center gap-2 mt-auto p-2 hover:bg-red-50 text-red-600 rounded-lg group transition-colors text-left w-full">
+            <button onclick="localStorage.clear(); window.location.replace('/login.html');" class="flex items-center gap-2 mt-auto p-2 hover:bg-red-50 text-red-600 rounded-lg group transition-colors text-left w-full">
                 <i data-lucide="log-out" class="w-4 h-4 group-hover:-translate-x-0.5 transition-transform"></i>
                 <span class="text-sm font-medium">Log out Admin</span>
             </button>
@@ -123,7 +208,7 @@
             <!-- ========================================== -->
             <!-- TAB 1: OVERVIEW                            -->
             <!-- ========================================== -->
-            <section id="tab-overview" class="tab-content active space-y-8">
+            <section id="tab-overview" class="tab-content space-y-8">
                 <div>
                     <h2 class="text-3xl font-bold text-gray-900">System Overview</h2>
                     <p class="text-gray-500 mt-1">Real-time statistics & global restaurant performance.</p>
@@ -311,6 +396,8 @@
             <!-- ========================================== -->
             <!-- TAB 3: WAITER MANAGEMENT                   -->
             <!-- ========================================== -->
+            <!-- TAB 3: WAITER MANAGEMENT                   -->
+            <!-- ========================================== -->
             <section id="tab-waiters" class="tab-content space-y-8">
                 <div class="flex items-center justify-between">
                     <div>
@@ -396,8 +483,8 @@
                 <div class="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
                     <div class="flex items-center justify-between mb-6 pb-4 border-b border-gray-100">
                         <div class="flex bg-gray-100 p-1 rounded-lg">
-                            <button onclick="toggleResView('upcoming')" id="btn-res-upcoming" class="px-4 py-2 bg-white text-gray-900 font-bold text-sm rounded shadow-sm transition-all focus:outline-none">Upcoming</button>
-                            <button onclick="toggleResView('history')" id="btn-res-history" class="px-4 py-2 text-gray-500 hover:text-gray-700 font-bold text-sm rounded transition-all focus:outline-none">History</button>
+                            <button onclick="toggleResView('upcoming')" id="btn-res-upcoming" class="px-4 py-2 bg-white text-gray-900 font-bold text-sm rounded shadow-sm transition-all outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none active:outline-none active:ring-0">Upcoming</button>
+                            <button onclick="toggleResView('history')" id="btn-res-history" class="px-4 py-2 text-gray-500 hover:text-gray-700 font-bold text-sm rounded transition-all outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none active:outline-none active:ring-0">History</button>
                         </div>
                         
                         <!-- Added Date Filter per user request -->
@@ -467,6 +554,104 @@
                 </div>
             </section>
 
+
+            <!-- ========================================== -->
+            <!-- TAB 8: SETTINGS                            -->
+            <!-- ========================================== -->
+            <section id="tab-settings" class="tab-content space-y-8 hidden">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-3xl font-bold text-gray-900 mb-2">Restaurant Settings</h1>
+                        <p class="text-gray-600">Configure global rules and constraints</p>
+                    </div>
+                </div>
+                
+                <div class="bg-white border border-gray-200 rounded-xl shadow-sm p-6 max-w-2xl">
+                    <h2 class="text-lg font-bold text-gray-900 mb-4 border-b pb-2">Booking Rules</h2>
+                    
+                    <div class="space-y-8">
+                        
+                        <!-- Operating Hours Section -->
+                        <div class="bg-gray-50 p-6 rounded-xl border border-gray-200">
+                            <h3 class="text-md font-bold text-gray-900 mb-4 flex items-center gap-2"><i data-lucide="clock" class="w-4 h-4 text-indigo-600"></i> Operating Hours</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">Restaurant Open Time (0-23)</label>
+                                    <input type="number" id="setting-open-time" class="w-full px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-gray-900 shadow-sm" min="0" max="23">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">Restaurant Close Time (0-23)</label>
+                                    <input type="number" id="setting-close-time" class="w-full px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-gray-900 shadow-sm" min="0" max="23">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Duration Constraints Section -->
+                        <div class="bg-gray-50 p-6 rounded-xl border border-gray-200">
+                            <h3 class="text-md font-bold text-gray-900 mb-4 flex items-center gap-2"><i data-lucide="hourglass" class="w-4 h-4 text-indigo-600"></i> Duration Constraints</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">Table Min Duration (Hours)</label>
+                                    <input type="number" id="setting-min-hours" class="w-full px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-gray-900 shadow-sm" min="1" max="10">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">Table Max Duration (Hours)</label>
+                                    <input type="number" id="setting-max-hours" class="w-full px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-gray-900 shadow-sm" min="1" max="24">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">Area Min Duration (Hours)</label>
+                                    <input type="number" id="setting-area-min-hours" class="w-full px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-gray-900 shadow-sm" min="1" max="10">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">Area Max Duration (Hours)</label>
+                                    <input type="number" id="setting-area-max-hours" class="w-full px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-gray-900 shadow-sm" min="1" max="24">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Cancellation Policies Section -->
+                        <div class="bg-gray-50 p-6 rounded-xl border border-gray-200">
+                            <h3 class="text-md font-bold text-gray-900 mb-4 flex items-center gap-2"><i data-lucide="shield-alert" class="w-4 h-4 text-indigo-600"></i> Cancellation Windows</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">Table Cancel Notice (Hours)</label>
+                                    <input type="number" id="setting-table-cancel" class="w-full px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-gray-900 shadow-sm" min="0" max="72">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">Area Cancel Notice (Hours)</label>
+                                    <input type="number" id="setting-area-cancel" class="w-full px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-gray-900 shadow-sm" min="0" max="168">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Advance Booking Limits Section -->
+                        <div class="bg-gray-50 p-6 rounded-xl border border-gray-200">
+                            <h3 class="text-md font-bold text-gray-900 mb-4 flex items-center gap-2"><i data-lucide="calendar-check" class="w-4 h-4 text-indigo-600"></i> Advance Booking Limits</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">Table Max Notice (Days)</label>
+                                    <input type="number" id="setting-table-advance" class="w-full px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-gray-900 shadow-sm" min="1" max="365">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">Area Max Notice (Days)</label>
+                                    <input type="number" id="setting-area-advance" class="w-full px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-gray-900 shadow-sm" min="1" max="365">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">Area Min Notice (Days)</label>
+                                    <input type="number" id="setting-area-min-advance" class="w-full px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-gray-900 shadow-sm" min="0" max="30">
+                                </div>
+                            </div>
+                        </div>
+
+                        
+                        <div class="pt-4 border-t border-gray-100 flex justify-end">
+                            <button onclick="saveGlobalSettings()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded-lg transition-colors flex items-center gap-2">
+                                <i data-lucide="save" class="w-4 h-4"></i> Save Settings
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
 
             <!-- ========================================== -->
             <!-- TAB 6: CUSTOMER REVIEWS                    -->
@@ -624,7 +809,7 @@
                         <p class="font-bold text-gray-900 flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5 text-orange-500"></i> <span id="res-modal-time"></span></p>
                     </div>
                     <div class="bg-gray-50 p-3 rounded-lg border border-gray-100">
-                        <p class="text-[10px] text-gray-500 font-bold uppercase tracking-wider mb-1">Party Size</p>
+                        <p class="text-[10px] text-gray-500 font-bold uppercase tracking-wider mb-1">Number of Guests</p>
                         <p class="font-bold text-gray-900 flex items-center gap-1.5"><i data-lucide="users" class="w-3.5 h-3.5 text-blue-500"></i> <span id="res-modal-guests"></span></p>
                     </div>
                 </div>
@@ -638,34 +823,118 @@
                     <span class="text-sm font-bold text-gray-500">Current Status:</span>
                     <span id="res-modal-status" class="px-2.5 py-1 rounded text-xs uppercase tracking-wider font-black shadow-sm"></span>
                 </div>
+                <div id="res-modal-waiter-container" class="hidden pt-4 flex justify-between items-center border-t border-gray-100">
+                    <span class="text-xs font-bold text-gray-500">Served By:</span>
+                    <span id="res-modal-waiter" class="text-xs font-bold text-gray-900"></span>
+                </div>
             </div>
         </div>
     </div>
 
     <!-- Delete Area Danger Zone Modal -->
-    <div id="delete-area-modal" class="modal fixed inset-0 bg-gray-900/40 backdrop-blur-sm items-center justify-center z-50">
-        <div class="bg-white border border-red-200 rounded-2xl p-8 max-w-md mx-4 shadow-2xl relative">
-            <div class="flex items-center gap-4 mb-6 pb-4 border-b border-red-100">
-                <div class="bg-red-100 p-3 rounded-full">
-                    <i data-lucide="alert-triangle" class="w-6 h-6 text-red-600"></i>
+    <div id="delete-area-modal" class="modal fixed inset-0 bg-gray-900/60 backdrop-blur-sm items-center justify-center z-50 transition-opacity">
+        <div class="bg-white rounded-2xl p-6 max-w-md w-full mx-4 shadow-2xl transform transition-all">
+            <div class="flex flex-col items-center text-center">
+                <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-4">
+                    <i data-lucide="alert-triangle" class="w-8 h-8 text-red-600"></i>
                 </div>
-                <h3 id="delete-area-name" class="text-xl font-bold text-red-600 uppercase tracking-tight"></h3>
+                <h3 id="delete-area-name" class="text-xl font-bold text-gray-900 mb-2">Delete Area?</h3>
+                <p class="text-red-600 font-semibold text-sm mb-2">This will permanently delete ALL TABLES within this area!</p>
+                <p class="text-gray-500 text-sm mb-6 px-2 leading-relaxed">
+                    Executing this action cannot be undone. All associated tables and their configuration will be wiped from the system forever.
+                </p>
             </div>
-            
-            <p class="text-base font-bold text-gray-900 mb-2">This will permanently delete ALL TABLES within this area!</p>
-            <p class="text-gray-600 mb-8 text-sm leading-relaxed">Our backend <span class="font-mono bg-gray-100 px-1 rounded text-red-500">CascadeType.ALL</span> composition constraints mean executing this action cannot be undone. All associated tables will be wiped from the SQLite database forever.</p>
-            
-            <div class="flex gap-3">
-                <button onclick="toggleModal('delete-area-modal')" class="flex-1 px-4 py-2.5 bg-white border border-gray-300 hover:bg-gray-50 rounded-lg text-sm font-bold text-gray-700 transition-colors shadow-sm">Cancel</button>
-                <button onclick="confirmDeleteArea()" class="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 rounded-lg text-sm font-bold text-white transition-colors shadow-sm flex justify-center items-center gap-2"><i data-lucide="trash" class="w-4 h-4"></i> Delete Area</button>
+            <div class="flex gap-3 w-full">
+                <button onclick="toggleModal('delete-area-modal')" class="flex-1 px-4 py-2.5 bg-white border border-gray-300 hover:bg-gray-50 rounded-xl text-sm font-bold text-gray-700 transition-colors">Cancel</button>
+                <button onclick="confirmDeleteArea()" class="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 rounded-xl text-sm font-bold text-white transition-colors shadow-sm flex justify-center items-center gap-2">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i> Delete Area
+                </button>
             </div>
         </div>
+    </div>
+
+    <!-- Delete Table Modal -->
+    <div id="delete-table-modal" class="modal fixed inset-0 bg-gray-900/60 backdrop-blur-sm items-center justify-center z-50 transition-opacity">
+        <div class="bg-white rounded-2xl p-6 max-w-sm w-full mx-4 shadow-2xl transform transition-all">
+            <div class="flex flex-col items-center text-center">
+                <div class="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center mb-4">
+                    <i data-lucide="trash-2" class="w-7 h-7 text-red-600"></i>
+                </div>
+                <h3 id="delete-table-name" class="text-xl font-bold text-gray-900 mb-2">Delete Table?</h3>
+                <p class="text-gray-500 text-sm mb-6 leading-relaxed">
+                    Are you sure you want to remove this table? Any future reservations associated with it might be affected.
+                </p>
+            </div>
+            <div class="flex gap-3 w-full">
+                <button onclick="toggleModal('delete-table-modal')" class="flex-1 px-4 py-2.5 bg-white border border-gray-300 hover:bg-gray-50 rounded-xl text-sm font-bold text-gray-700 transition-colors">Cancel</button>
+                <button onclick="confirmDeleteTable()" class="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 rounded-xl text-sm font-bold text-white transition-colors shadow-sm flex justify-center items-center gap-2">
+                    Delete
+                </button>
+            </div>
+        </div>
+    </div>
     </div>
 
     <!-- ========================================== -->
     <!-- JAVASCRIPT (Single Page App Logic)         -->
     <!-- ========================================== -->
     <script>
+
+        // ==========================================
+        // OVERRIDE DEFAULT BROWSER ALERTS WITH TOASTS
+        // ==========================================
+        window.alert = function(message) {
+            const container = document.getElementById('toast-container');
+            if (!container) {
+                console.log("Alert:", message);
+                return;
+            }
+            
+            const toast = document.createElement('div');
+            
+            // Auto-detect if it's an error/warning based on common keywords in the message
+            const msgLower = message.toLowerCase();
+            const isError = msgLower.includes('fail') || msgLower.includes('invalid') || msgLower.includes('error') || 
+                            msgLower.includes('overlap') || msgLower.includes('minimum') || msgLower.includes('maximum') || 
+                            msgLower.includes('must') || msgLower.includes('not found') || msgLower.includes('expired');
+            
+            // Base styling
+            toast.className = `transform transition-all duration-300 translate-x-full opacity-0 flex items-center gap-3 px-5 py-4 rounded-xl shadow-2xl border text-sm font-semibold max-w-md pointer-events-auto cursor-pointer `;
+            
+            if (isError) {
+                toast.className += 'bg-white/70 backdrop-blur-md border-red-100 text-red-900';
+            } else {
+                toast.className += 'bg-gray-900/70 backdrop-blur-md border-gray-800 text-white';
+            }
+            
+            const iconHTML = isError 
+                ? `<svg class="w-5 h-5 text-red-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`
+                : `<svg class="w-5 h-5 text-green-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+                
+            toast.innerHTML = `${iconHTML} <span>${message}</span>`;
+            
+            // Click to dismiss early
+            toast.onclick = () => {
+                toast.classList.add('opacity-0', 'translate-x-full');
+                setTimeout(() => toast.remove(), 300);
+            };
+            
+            container.appendChild(toast);
+            
+            // Trigger slide-in animation
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-x-full', 'opacity-0');
+            });
+            
+            // Auto remove after 4 seconds
+            setTimeout(() => {
+                if(toast.parentElement) {
+                    toast.classList.add('opacity-0', 'translate-x-full');
+                    setTimeout(() => toast.remove(), 300);
+                }
+            }, 4000);
+        };
+
         // STATE
         
         // ========================================================
@@ -756,9 +1025,11 @@
 
             const targetDate = picker.value;
             
-            let headerHtml = `<div class="timeline-grid sticky-top shadow-sm bg-white">
+            const colsCount = ((APP_CONFIG.restaurantCloseTime || 23) - (APP_CONFIG.restaurantOpenTime || 10) + 1) * 2;
+            const gridStyle = `grid-template-columns: 150px repeat(${colsCount}, minmax(40px, 1fr));`;
+            let headerHtml = `<div class="timeline-grid sticky-top shadow-sm bg-white" style="${gridStyle}">
                                 <div class="sticky-corner p-3 font-bold text-gray-700 flex items-center justify-center text-sm bg-white border-r border-b border-gray-200">Table / Area</div>`;
-            for(let h = 10; h <= 23; h++) {
+            for(let h = (APP_CONFIG.restaurantOpenTime || 10); h <= (APP_CONFIG.restaurantCloseTime || 23); h++) {
                 const hourStr = h > 12 ? `${h-12} PM` : (h===12 ? `12 PM` : `${h} AM`);
                 headerHtml += `<div class="col-span-2 p-2 border-r border-b border-gray-200 text-center font-bold text-xs text-gray-500 bg-gray-50 flex items-center justify-center">${hourStr}</div>`;
             }
@@ -767,9 +1038,9 @@
             let rowsHtml = '';
             
             STATE.areas.forEach(area => {
-                rowsHtml += `<div class="timeline-grid border-b border-gray-200 bg-gray-100">
+                rowsHtml += `<div class="timeline-grid border-b border-gray-200 bg-gray-100" style="${gridStyle}">
                                 <div class="sticky-left p-2 pl-4 font-bold text-gray-900 text-sm flex items-center bg-gray-100 border-r border-gray-200">${area.name}</div>
-                                <div class="col-span-28"></div>
+                                <div style="grid-column: span ${colsCount};"></div>
                              </div>`;
                 
                 const areaTables = STATE.tables.filter(t => t.area && t.area.id === area.id);
@@ -803,8 +1074,8 @@
                         if(startCol >= 2 && startCol < 30) {
                             rowContent += `<div onclick="openResDetails(${r.id})" class="absolute inset-y-1 rounded-md border p-1.5 overflow-hidden shadow-sm flex flex-col justify-center cursor-pointer hover:shadow-md hover:-translate-y-0.5 transition-all ${colorClass} z-10" 
                                                 style="left: calc(150px + ((100% - 150px) * ${(startCol-2)/28})); width: calc(((100% - 150px) * ${spanCols/28}) - 4px);"
-                                                title="${r.customer ? r.customer.username : 'Walk-In'} - ${r.partySize} Guests (${r.reservationTime})">
-                                                <div class="text-[10px] font-bold leading-tight truncate">${r.customer ? r.customer.username : 'Walk-In'}</div>
+                                                title="${(r.customer && r.customer.email !== 'walkin@restaurant.local') ? r.customer.username : (r.walkInName || 'Walk-In')} - ${r.partySize} Guests (${r.reservationTime})">
+                                                <div class="text-[10px] font-bold leading-tight truncate">${(r.customer && r.customer.email !== 'walkin@restaurant.local') ? r.customer.username : (r.walkInName || 'Walk-In')}</div>
                                                 <div class="text-[9px] font-medium leading-tight truncate opacity-80">${r.partySize} Guests</div>
                                            </div>`;
                         }
@@ -1004,7 +1275,7 @@
                         </div>
                         <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                             <button onclick="openModal(\'table\', ${table.id})" class="text-gray-400 hover:text-blue-500 p-1"><i data-lucide="edit-2" class="w-3.5 h-3.5"></i></button>
-                            <button onclick="deleteTable(${table.id})" class="text-gray-400 hover:text-red-500 p-1"><i data-lucide="trash" class="w-3.5 h-3.5"></i></button>
+                            <button onclick="deleteTable(${table.id}, '${table.number}')" class="text-gray-400 hover:text-red-500 p-1"><i data-lucide="trash" class="w-3.5 h-3.5"></i></button>
                         </div>
                     </div>
                     <div class="bg-gray-50 p-2 rounded border border-gray-100 space-y-1">
@@ -1115,9 +1386,22 @@
             loadBackendData();
         }
 
-        async function deleteTable(id) {
-            if(!confirm("Delete this table?")) return;
-            await fetch(`/api/tables/${id}`, { method: 'DELETE' });
+        let tableToDelete = null;
+        function deleteTable(id, number) {
+            tableToDelete = id;
+            document.getElementById('delete-table-name').innerText = "Delete Table " + (number || id) + "?";
+            toggleModal('delete-table-modal');
+        }
+
+        async function confirmDeleteTable() {
+            if(!tableToDelete) return;
+            try {
+                await fetch(`/api/tables/${tableToDelete}`, { method: 'DELETE' });
+                alert("Table deleted successfully.");
+            } catch (err) {
+                alert("Error deleting table.");
+            }
+            toggleModal('delete-table-modal');
             loadBackendData();
         }
 
@@ -1145,7 +1429,7 @@
             const res = STATE.reservations.find(r => r.id === id);
             if(!res) return;
             
-            const name = res.customer ? res.customer.username : 'Walk-In Customer';
+            const name = (res.customer && res.customer.email !== 'walkin@restaurant.local') ? res.customer.username : (res.walkInName || 'Walk-In Customer');
             document.getElementById('res-modal-initial').innerText = name.charAt(0).toUpperCase();
             document.getElementById('res-modal-name').innerText = name;
             document.getElementById('res-modal-contact').innerText = res.customer && res.customer.email ? res.customer.email : 'No contact on file';
@@ -1171,6 +1455,7 @@
             sEl.innerText = res.status;
             sEl.className = `px-2.5 py-1 rounded text-[10px] uppercase tracking-wider font-black shadow-sm ${statusColors[res.status] || 'bg-gray-100 text-gray-700'}`;
 
+            if(res.assignedWaiter) { document.getElementById('res-modal-waiter-container').classList.remove('hidden'); document.getElementById('res-modal-waiter').innerText = res.assignedWaiter.username; } else { document.getElementById('res-modal-waiter-container').classList.add('hidden'); }
             toggleModal('reservation-details-modal');
             lucide.createIcons();
         }
@@ -1299,16 +1584,30 @@
             loadBackendData();
         }
 
+        // Standard JS Tab Switching Logic (Preserved)
+        let tabs = ['overview', 'floorplan', 'waiters', 'customers', 'reservations', 'schedule', 'reviews', 'settings'];
+
         // Init
         document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('currentDateInput').value = formatDateForInput(CURRENT_TIME);
             document.getElementById('currentTimeInput').value = formatTimeForInput(CURRENT_TIME);
+            
+            const hash = window.location.hash.substring(1);
+            if (tabs.includes(hash)) {
+                switchTab(hash);
+            } else {
+                switchTab('overview');
+            }
+
             loadBackendData();
         });
 
-
-// Standard JS Tab Switching Logic (Preserved)
-const tabs = ['overview', 'floorplan', 'waiters', 'customers', 'reservations', 'reviews', 'schedule'];
+        window.addEventListener('hashchange', () => {
+            const hash = window.location.hash.substring(1);
+            if (tabs.includes(hash)) {
+                switchTab(hash);
+            }
+        });
 function switchTab(activeTabId) {
     tabs.forEach(tab => {
         const tabEl = document.getElementById(`tab-${tab}`);
@@ -1346,19 +1645,24 @@ function switchTab(activeTabId) {
             activeSpans[1].classList.add('text-gray-400');
         }
     }
+
+    if (window.location.hash !== `#${activeTabId}`) {
+        history.pushState(null, '', window.location.pathname + '#' + activeTabId);
+    }
 }
 
 function toggleResView(viewName) {
     if (viewName === 'upcoming') {
         document.getElementById('res-view-upcoming').classList.remove('hidden');
         document.getElementById('res-view-history').classList.add('hidden');
-        document.getElementById('btn-res-upcoming').className = "px-4 py-2 bg-white text-gray-900 font-bold text-sm rounded shadow-sm transition-all focus:outline-none";
-        document.getElementById('btn-res-history').className = "px-4 py-2 text-gray-500 hover:text-gray-700 font-bold text-sm rounded transition-all focus:outline-none";
+        // document.getElementById('btn-res-upcoming').className = "px-4 py-2 bg-white text-gray-900 font-bold text-sm rounded shadow-sm transition-all focus:outline-none  focus:ring-0  active:outline-none active:ring-0";
+        document.getElementById('btn-res-upcoming').className = "px-4 py-2 bg-white text-gray-900 font-bold text-sm rounded shadow-sm transition-all outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none active:outline-none active:ring-0";
+        document.getElementById('btn-res-history').className = "px-4 py-2 text-gray-500 hover:text-gray-700 font-bold text-sm rounded transition-all outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none active:outline-none active:ring-0";
     } else {
         document.getElementById('res-view-upcoming').classList.add('hidden');
         document.getElementById('res-view-history').classList.remove('hidden');
-        document.getElementById('btn-res-history').className = "px-4 py-2 bg-white text-gray-900 font-bold text-sm rounded shadow-sm transition-all focus:outline-none";
-        document.getElementById('btn-res-upcoming').className = "px-4 py-2 text-gray-500 hover:text-gray-700 font-bold text-sm rounded transition-all focus:outline-none";
+        document.getElementById('btn-res-history').className = "px-4 py-2 bg-white text-gray-900 font-bold text-sm rounded shadow-sm transition-all outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none active:outline-none active:ring-0";
+        document.getElementById('btn-res-upcoming').className = "px-4 py-2 text-gray-500 hover:text-gray-700 font-bold text-sm rounded transition-all outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none active:outline-none active:ring-0";
     }
 }
 
@@ -1370,6 +1674,77 @@ function toggleModal(modalId) {
         modal.classList.add('active');
     }
 }
+
+async function loadGlobalSettings() {
+    try {
+        const res = await fetch('http://localhost:8080/api/config');
+        const data = await res.json();
+        document.getElementById('setting-min-hours').value = data.minBookingHours || 2;
+        document.getElementById('setting-max-hours').value = data.maxBookingHours || 3;
+        document.getElementById('setting-area-min-hours').value = data.areaMinBookingHours || 3;
+        document.getElementById('setting-area-max-hours').value = data.areaMaxBookingHours || 12;
+        document.getElementById('setting-table-cancel').value = data.tableCancelHours || 24;
+        document.getElementById('setting-area-cancel').value = data.areaCancelHours || 48;
+        document.getElementById('setting-open-time').value = data.restaurantOpenTime || 10;
+        document.getElementById('setting-close-time').value = data.restaurantCloseTime || 23;
+        document.getElementById('setting-table-advance').value = data.tableAdvanceBookingDays || 7;
+        document.getElementById('setting-area-advance').value = data.areaAdvanceBookingDays || 30;
+        document.getElementById('setting-area-min-advance').value = data.areaMinAdvanceBookingDays !== undefined ? data.areaMinAdvanceBookingDays : 7;
+    } catch (err) {
+        console.error("Failed to load settings:", err);
+    }
+}
+
+async function saveGlobalSettings() {
+    const minH = parseInt(document.getElementById('setting-min-hours').value);
+    const maxH = parseInt(document.getElementById('setting-max-hours').value);
+    const areaMinH = parseInt(document.getElementById('setting-area-min-hours').value);
+    const areaMaxH = parseInt(document.getElementById('setting-area-max-hours').value);
+    const tableCancel = parseInt(document.getElementById('setting-table-cancel').value);
+    const areaCancel = parseInt(document.getElementById('setting-area-cancel').value);
+    const openTime = parseInt(document.getElementById('setting-open-time').value);
+    const closeTime = parseInt(document.getElementById('setting-close-time').value);
+    const tableAdv = parseInt(document.getElementById('setting-table-advance').value);
+    const areaAdv = parseInt(document.getElementById('setting-area-advance').value);
+    const areaMinAdv = parseInt(document.getElementById('setting-area-min-advance').value);
+    
+    if (minH < 1 || maxH < minH) {
+        alert("Invalid duration limits!");
+        return;
+    }
+    
+    try {
+        const res = await fetch('http://localhost:8080/api/config', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                minBookingHours: minH,
+                maxBookingHours: maxH,
+                areaMinBookingHours: areaMinH,
+                areaMaxBookingHours: areaMaxH,
+                tableCancelHours: tableCancel,
+                areaCancelHours: areaCancel,
+                restaurantOpenTime: openTime,
+                restaurantCloseTime: closeTime,
+                tableAdvanceBookingDays: tableAdv,
+                areaAdvanceBookingDays: areaAdv,
+                areaMinAdvanceBookingDays: areaMinAdv
+            })
+        });
+        if (res.ok) {
+            alert("Settings saved successfully!");
+        } else {
+            alert("Failed to save settings.");
+        }
+    } catch(err) {
+        alert("Server error while saving.");
+    }
+}
+
+// Ensure settings load on initialization
+document.addEventListener('DOMContentLoaded', () => {
+    loadGlobalSettings();
+});
 </script>
 </body>
 </html>
