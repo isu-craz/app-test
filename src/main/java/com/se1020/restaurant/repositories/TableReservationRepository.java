@@ -16,4 +16,6 @@ public interface TableReservationRepository extends JpaRepository<TableReservati
 
     @Query("SELECT r FROM TableReservation r WHERE r.reservationDate = :date AND r.table.area.id = :areaId AND r.status != 'CANCELLED'")
     List<TableReservation> findActiveTableReservationsInsideArea(LocalDate date, Integer areaId);
+
+    List<TableReservation> findByCustomerId(Integer customerId);
 }

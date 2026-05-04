@@ -86,14 +86,21 @@ public class ReservationService {
         // 2. Fallback to normal logic
         if (customer == null) {
             if (customerId != null && customerId == -1) {
-                customer = customerRepository.findByEmail("walkin@restaurant.local").orElseGet(() -> {
-                    Customer newWalkIn = new Customer();
-                    newWalkIn.setUsername("Walk-In Customer");
-                    newWalkIn.setEmail("walkin@restaurant.local");
-                    newWalkIn.setPassword("secure_password_walkin");
-                    newWalkIn.setPhoneNumber("-");
-                    return customerRepository.save(newWalkIn);
-                });
+                if (waiterId != null) {
+                    Waiter waiter = waiterRepository.findById(waiterId)
+                            .orElseThrow(() -> new RuntimeException("Waiter not found"));
+                    customer = customerRepository.findByEmail("customer." + waiter.getEmail())
+                            .orElseThrow(() -> new RuntimeException("Fake customer profile for waiter not found"));
+                } else {
+                    customer = customerRepository.findByEmail("walkin@restaurant.local").orElseGet(() -> {
+                        Customer newWalkIn = new Customer();
+                        newWalkIn.setUsername("Walk-In Customer");
+                        newWalkIn.setEmail("walkin@restaurant.local");
+                        newWalkIn.setPassword("secure_password_walkin");
+                        newWalkIn.setPhoneNumber("-");
+                        return customerRepository.save(newWalkIn);
+                    });
+                }
             } else if (customerId != null) {
                 customer = customerRepository.findById(customerId)
                         .orElseThrow(() -> new RuntimeException("Customer not found"));

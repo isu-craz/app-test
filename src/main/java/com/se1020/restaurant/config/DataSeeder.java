@@ -65,7 +65,7 @@ public class DataSeeder implements CommandLineRunner {
             adminRepository.save(admin);
 
             // 1.8 Create Mock Staff (Admin and Waiter)
-            createWaiter();
+//            createWaiter();
 
             // 2. Generate exactly the 4 Areas and 50 tables defined in the UI
             createAreas();
