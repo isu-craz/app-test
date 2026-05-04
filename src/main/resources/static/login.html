@@ -292,7 +292,7 @@
                         localStorage.setItem('restaurantSessionUserId', data.id);
                         localStorage.setItem('restaurantSessionRole', data.role);
                         localStorage.setItem('restaurantSessionUserName', data.username);
-                        window.location.href = '/index.html';
+                        window.location.href = '/customer';
                     } else {
                         const err = await res.text();
                         alert("Signup Failed: " + err);
@@ -324,11 +324,11 @@
                         
                         // Route based on role
                         if (data.role === 'WAITER') {
-                            window.location.href = '/waiter.html';
+                            window.location.href = '/waiter';
                         } else if (data.role === 'ADMIN') {
-                            window.location.href = '/admin.html';
+                            window.location.href = '/admin';
                         } else {
-                            window.location.href = '/index.html';
+                            window.location.href = '/customer';
                         }
                     } else {
                         const err = await res.text();

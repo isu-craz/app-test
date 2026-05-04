@@ -11,17 +11,17 @@ public class PageController {
         return "forward:/login.html";
     }
 
-    @GetMapping({"/waiter", "/waiter-dashboard", "/waiter-dashboard/{tab}"})
+    @GetMapping({"/waiter", "/waiter/{tab}", "/waiter-dashboard", "/waiter-dashboard/{tab}"})
     public String waiterDashboard() {
         return "forward:/waiter.html";
     }
 
-    @GetMapping({"/admin", "/admin-dashboard", "/admin-dashboard/{tab}"})
+    @GetMapping({"/admin", "/admin/{tab}", "/admin-dashboard", "/admin-dashboard/{tab}"})
     public String adminDashboard() {
         return "forward:/admin.html";
     }
 
-    @GetMapping({"/customer", "/customer-dashboard", "/customer-dashboard/{tab}"})
+    @GetMapping({"/customer", "/customer/{tab}", "/customer-dashboard", "/customer-dashboard/{tab}"})
     public String customerDashboard() {
         return "forward:/customer.html";
     }

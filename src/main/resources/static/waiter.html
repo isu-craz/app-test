@@ -403,7 +403,7 @@
 
         function switchView(id) {
             activeView = id;
-            history.pushState(null, '', `/waiter.html#${reverseRouteMap[id]}`);
+            history.pushState(null, '', `/waiter#${reverseRouteMap[id]}`);
             renderNav();
             renderMain();
         }
