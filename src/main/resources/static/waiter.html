@@ -298,8 +298,8 @@
         }
 
         // URL ROUTING & STATE
-        const routeMap = { 'pre-booked': 'prebooked', 'open-tables': 'open', 'should-leave': 'shouldleave', 'all-tables': 'tables' };
-        const reverseRouteMap = { 'prebooked': 'pre-booked', 'open': 'open-tables', 'shouldleave': 'should-leave', 'tables': 'all-tables' };
+        const routeMap = { 'pre-booked': 'prebooked', 'open-tables': 'open', 'should-leave': 'shouldleave', 'all-tables': 'tables', 'lobby': 'lobby' };
+        const reverseRouteMap = { 'prebooked': 'pre-booked', 'open': 'open-tables', 'shouldleave': 'should-leave', 'tables': 'all-tables', 'lobby': 'lobby' };
         let hash = window.location.hash.replace('#', '');
         let activeView = routeMap[hash] ? routeMap[hash] : 'prebooked';
         let filterGuestCount = 'all';
@@ -377,8 +377,11 @@
                 return mins <= 15;
             }).length;
 
+            const lobbyCount = reservations.filter(r => r.status === 'lobby').length;
+
             const items = [
                 { id: 'prebooked', icon: 'clock', label: 'Pre-Booked', desc: 'Reserved customers', badge: null },
+                { id: 'lobby', icon: 'sofa', label: 'Lobby', desc: 'Waiting customers', badge: lobbyCount > 0 ? lobbyCount : null },
                 { id: 'open', icon: 'door-open', label: 'Open Tables', desc: 'Walk-in customers', badge: null },
                 { id: 'shouldleave', icon: 'alert-triangle', label: 'Should Leave', desc: 'Time warnings', badge: shouldLeaveCount > 0 ? shouldLeaveCount : null },
                 { id: 'tables', icon: 'layout-grid', label: 'All Tables', desc: 'View all areas', badge: null }
@@ -418,7 +421,64 @@
             else if (activeView === 'open') main.innerHTML = renderOpenTables();
             else if (activeView === 'shouldleave') main.innerHTML = renderShouldLeave();
             else if (activeView === 'tables') main.innerHTML = renderAllTables();
+            else if (activeView === 'lobby') main.innerHTML = renderLobby();
             lucide.createIcons();
+        }
+
+        // ========================================================
+        // VIEW: LOBBY
+        // ========================================================
+        function renderLobby() {
+            const lobbyRes = reservations.filter(r => r.status === 'lobby');
+
+            let html = `
+                <div class="space-y-6">
+                    <div>
+                        <h1 class="text-3xl font-bold text-gray-900 mb-1">Lobby</h1>
+                        <p class="text-gray-500 text-sm">Customers who arrived early and are waiting for their table</p>
+                    </div>`;
+
+            if (!lobbyRes.length) {
+                html += `<div class="bg-white border rounded-xl p-16 text-center">
+                    <div class="text-5xl mb-4">🛋️</div>
+                    <p class="text-gray-500 font-medium text-lg">Lobby is empty</p>
+                    <p class="text-gray-400 text-sm mt-1">No customers are currently waiting</p>
+                </div>`;
+            } else {
+                html += `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">`;
+                lobbyRes.forEach(r => {
+                    const waitMins = Math.round((parseTimeString(r.startTime).getTime() - CURRENT_TIME.getTime()) / 60000);
+                    const waitLabel = waitMins > 0 ? `Table ready in ${waitMins} min` : `Table is ready now!`;
+                    const waitColor = waitMins > 0 ? 'text-amber-600 bg-amber-50 border-amber-200' : 'text-green-700 bg-green-50 border-green-200';
+
+                    html += `
+                        <div class="bg-white border-2 border-amber-200 rounded-xl p-5 shadow-sm hover:shadow-md transition-all">
+                            <div class="flex justify-between items-start mb-3">
+                                <div>
+                                    <p class="font-bold text-gray-900 text-base">${r.customerName}</p>
+                                    <p class="text-xs text-gray-500 mt-0.5">${r.partySize} Guests • ${formatTime(r.startTime)} → ${formatTime(r.endTime)}</p>
+                                </div>
+                                <span class="bg-amber-100 text-amber-700 text-[10px] font-black px-2 py-1 rounded-full border border-amber-200 uppercase">Lobby</span>
+                            </div>
+                            <div class="flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-lg border ${waitColor} mb-4">
+                                <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                                ${waitLabel}
+                            </div>
+                            <div class="flex items-center gap-1.5 text-xs text-gray-500 mb-4">
+                                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-blue-400"></i>
+                                <span class="font-medium">${r.area} • Table T-${r.tableNumber}</span>
+                            </div>
+                            <button onclick="updateGlobalStatus('${r.id}', 'arrived'); renderMain();" 
+                                class="w-full bg-gray-900 hover:bg-black text-white font-bold py-2 rounded-lg text-sm transition-colors flex items-center justify-center gap-2">
+                                <i data-lucide="armchair" class="w-4 h-4"></i>
+                                Seat to Table
+                            </button>
+                        </div>`;
+                });
+                html += `</div>`;
+            }
+
+            return html + `</div>`;
         }
 
         async function updateGlobalStatus(resId, newStatus) {
@@ -809,15 +869,19 @@
             if(!res) return;
             
             document.getElementById('wa-modal-name').innerText = res.customerName;
-            document.getElementById('wa-modal-time').innerText = formatTime(res.startTime);
+            document.getElementById('wa-modal-time-start').innerText = formatTime(res.startTime);
+            document.getElementById('wa-modal-time-end').innerText = formatTime(res.endTime);
             document.getElementById('wa-modal-guests').innerText = res.partySize + ' Guests';
             document.getElementById('wa-modal-location').innerText = `Table T-${res.tableNumber}`;
             document.getElementById('wa-modal-status').innerText = res.status;
             
             let btnsHtml = '';
             if(res.status === 'booked' || res.status === 'confirmed') {
+                btnsHtml += `<button onclick="updateGlobalStatus('${res.id}', 'lobby'); toggleModal('waiter-action-modal')" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 rounded-lg mb-2 shadow-sm transition-colors flex items-center justify-center gap-2"><i data-lucide='sofa' class='w-4 h-4'></i> Move to Lobby (Early Arrival)</button>`;
                 btnsHtml += `<button onclick="updateGlobalStatus('${res.id}', 'arrived'); toggleModal('waiter-action-modal')" class="w-full bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-2.5 rounded-lg mb-2 shadow-sm transition-colors">Mark Arrived</button>`;
                 btnsHtml += `<button onclick="updateGlobalStatus('${res.id}', 'dining'); toggleModal('waiter-action-modal')" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-2.5 rounded-lg shadow-sm transition-colors">Seat Customer (Dining)</button>`;
+            } else if (res.status === 'lobby') {
+                btnsHtml += `<button onclick="updateGlobalStatus('${res.id}', 'arrived'); toggleModal('waiter-action-modal')" class="w-full bg-gray-900 hover:bg-black text-white font-bold py-2.5 rounded-lg mb-2 shadow-sm transition-colors flex items-center justify-center gap-2"><i data-lucide='armchair' class='w-4 h-4'></i> Seat to Table</button>`;
             } else if (res.status === 'arrived') {
                 btnsHtml += `<button onclick="updateGlobalStatus('${res.id}', 'dining'); toggleModal('waiter-action-modal')" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-2.5 rounded-lg shadow-sm transition-colors">Seat Customer (Dining)</button>`;
             } else if (res.status === 'dining') {
@@ -868,9 +932,14 @@
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
-                    <div class="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                    <div class="bg-gray-50 p-3 rounded-lg border border-gray-100 col-span-2">
                         <p class="text-[10px] text-gray-500 font-bold uppercase tracking-wider mb-1">Time</p>
-                        <p class="font-bold text-gray-900 text-sm flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5 text-orange-500"></i> <span id="wa-modal-time"></span></p>
+                        <p class="font-bold text-gray-900 text-sm flex items-center gap-1.5">
+                            <i data-lucide="clock" class="w-3.5 h-3.5 text-orange-500 flex-shrink-0"></i>
+                            <span id="wa-modal-time-start"></span>
+                            <span class="text-gray-400 font-normal">→</span>
+                            <span id="wa-modal-time-end"></span>
+                        </p>
                     </div>
                     <div class="bg-gray-50 p-3 rounded-lg border border-gray-100">
                         <p class="text-[10px] text-gray-500 font-bold uppercase tracking-wider mb-1">Guests</p>
