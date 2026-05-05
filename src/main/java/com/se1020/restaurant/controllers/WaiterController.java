@@ -43,12 +43,30 @@ public class WaiterController {
             java.util.Optional<Waiter> existingWaiterOpt = waiterRepository.findById(waiter.getId());
             if (existingWaiterOpt.isPresent()) {
                 Waiter existingWaiter = existingWaiterOpt.get();
+
+                // Look up the linked fake Customer using the OLD email before we change it
+                String oldFakeEmail = "customer." + existingWaiter.getEmail();
+                Optional<Customer> fakeCustomerOpt = customerRepository.findByEmail(oldFakeEmail);
+
                 existingWaiter.setUsername(waiter.getUsername());
                 existingWaiter.setEmail(waiter.getEmail());
                 if (waiter.getPassword() != null && !waiter.getPassword().isEmpty()) {
                     existingWaiter.setPassword(waiter.getPassword());
                 }
-                return ResponseEntity.ok(waiterRepository.save(existingWaiter));
+                Waiter updatedWaiter = waiterRepository.save(existingWaiter);
+
+                // Sync the fake Customer profile with the updated Waiter details
+                if (fakeCustomerOpt.isPresent()) {
+                    Customer fakeCustomer = fakeCustomerOpt.get();
+                    fakeCustomer.setUsername("customer-" + updatedWaiter.getUsername());
+                    fakeCustomer.setEmail("customer." + updatedWaiter.getEmail());
+                    if (waiter.getPassword() != null && !waiter.getPassword().isEmpty()) {
+                        fakeCustomer.setPassword(updatedWaiter.getPassword());
+                    }
+                    customerRepository.save(fakeCustomer);
+                }
+
+                return ResponseEntity.ok(updatedWaiter);
             }
         }
         if (waiter.getEmployeeId() == null || waiter.getEmployeeId().isEmpty()) {
